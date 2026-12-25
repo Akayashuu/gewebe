@@ -1,18 +1,18 @@
 plugins {
-    id("marquetry.java")
+    id("gewebe.java")
     `java-library`
     `maven-publish`
     alias(libs.plugins.fabric.loom)
 }
 
 base {
-    archivesName = "marquetry-fabric"
+    archivesName = "gewebe-fabric"
 }
 
 loom {
     splitEnvironmentSourceSets()
     mods {
-        register("marquetry") {
+        register("gewebe") {
             sourceSet(sourceSets.main.get())
             sourceSet(sourceSets["client"])
         }
@@ -53,7 +53,7 @@ publishing {
     publications {
         register<MavenPublication>("mod") {
             from(components["java"])
-            artifactId = "marquetry-fabric"
+            artifactId = "gewebe-fabric"
         }
     }
 }

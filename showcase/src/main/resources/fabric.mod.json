@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "id": "marquetry-showcase",
+  "id": "gewebe-showcase",
   "version": "${version}",
-  "name": "Marquetry showcase",
-  "description": "A market, a skill tree and a HUD drawn by Marquetry.",
+  "name": "Gewebe showcase",
+  "description": "A market, a skill tree and a HUD drawn by Gewebe.",
   "authors": ["Akayashuu"],
-  "contact": { "sources": "https://github.com/Akayashuu/marquetry" },
+  "contact": { "sources": "https://github.com/Akayashuu/gewebe" },
   "license": "MIT",
   "environment": "client",
-  "entrypoints": { "client": ["io.github.akayashuu.marquetry.showcase.Showcase"] },
-  "depends": { "marquetry": "*", "fabric-api": "*", "minecraft": "~1.21.1" }
+  "entrypoints": { "client": ["io.github.akayashuu.gewebe.showcase.Showcase"] },
+  "depends": { "gewebe": "*", "fabric-api": "*", "minecraft": "~1.21.1" }
 }

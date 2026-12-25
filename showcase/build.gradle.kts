@@ -1,16 +1,16 @@
 plugins {
-    id("marquetry.java")
+    id("gewebe.java")
     alias(libs.plugins.fabric.loom)
 }
 
 base {
-    archivesName = "marquetry-showcase"
+    archivesName = "gewebe-showcase"
 }
 
 loom {
     splitEnvironmentSourceSets()
     mods {
-        register("marquetry-showcase") {
+        register("gewebe-showcase") {
             sourceSet(sourceSets.main.get())
             sourceSet(sourceSets["client"])
         }

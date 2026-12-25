@@ -1,6 +1,6 @@
 # Minecraft guide
 
-Marquetry runs on the client, on Minecraft 1.21.1 with Fabric. Servers do not need it.
+Gewebe runs on the client, on Minecraft 1.21.1 with Fabric. Servers do not need it.
 
 ## Where pages live
 
@@ -54,7 +54,7 @@ Whatever a page asks for is only a wish. A server must check a purchase exactly 
 - F5 or Ctrl+R reads the page again. A resource pack that is a folder is enough, there is nothing to rebuild.
 - Mistakes show in a corner of the screen, and in the log with the file and the line.
 - `console.log` writes to the log of the game.
-- `localStorage` is kept in `marquetry/storage` in the game folder, one file for each page.
+- `localStorage` is kept in `gewebe/storage` in the game folder, one file for each page.
 
 ## Without scripts
 
@@ -96,6 +96,6 @@ hud.send("wave", Json.of(4));
 hud.close();
 ```
 
-The page stays until `close()`, also from one world to the next. An overlay does not offer to download Bun: without it, the page is drawn but its scripts do not run. The [HUD of the example mod](../showcase/src/client/resources/assets/marquetry-showcase/pages/hud.js) reads where the player looks at each frame.
+The page stays until `close()`, also from one world to the next. An overlay does not offer to download Bun: without it, the page is drawn but its scripts do not run. The [HUD of the example mod](../showcase/src/client/resources/assets/gewebe-showcase/pages/hud.js) reads where the player looks at each frame.
 
 For a view without scripts, `GameCanvas.draw(context, letters, view)` draws anywhere the game gives a `DrawContext`. Call `view.advance(milliseconds)` before each frame.

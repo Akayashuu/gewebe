@@ -1,3 +1,3 @@
 plugins {
-    id("marquetry.library")
+    id("gewebe.library")
 }

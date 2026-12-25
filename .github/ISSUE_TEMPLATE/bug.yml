@@ -19,7 +19,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Version of Marquetry
+      label: Version of Gewebe
     validations:
       required: true
   - type: dropdown

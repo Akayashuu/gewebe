@@ -10,7 +10,7 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-rootProject.name = "marquetry"
+rootProject.name = "gewebe"
 
 include("core", "script", "raster", "preview", "fabric", "showcase", "commentcheck")
 project(":commentcheck").projectDir = file("tools/commentcheck")

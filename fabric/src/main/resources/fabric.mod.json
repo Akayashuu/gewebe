@@ -1,19 +1,19 @@
 {
   "schemaVersion": 1,
-  "id": "marquetry",
+  "id": "gewebe",
   "version": "${version}",
-  "name": "Marquetry",
+  "name": "Gewebe",
   "description": "Screens written in HTML, CSS and JavaScript, drawn by the game itself, without a browser.",
   "authors": ["Akayashuu"],
   "contact": {
-    "homepage": "https://github.com/Akayashuu/marquetry",
-    "sources": "https://github.com/Akayashuu/marquetry",
-    "issues": "https://github.com/Akayashuu/marquetry/issues"
+    "homepage": "https://github.com/Akayashuu/gewebe",
+    "sources": "https://github.com/Akayashuu/gewebe",
+    "issues": "https://github.com/Akayashuu/gewebe/issues"
   },
   "license": "MIT",
-  "icon": "assets/marquetry/icon.png",
+  "icon": "assets/gewebe/icon.png",
   "environment": "client",
-  "entrypoints": { "client": ["io.github.akayashuu.marquetry.fabric.Marquetry"] },
+  "entrypoints": { "client": ["io.github.akayashuu.gewebe.fabric.Gewebe"] },
   "depends": {
     "fabricloader": ">=0.16.0",
     "fabric-api": "*",

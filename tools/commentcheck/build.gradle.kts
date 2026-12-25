@@ -1,9 +1,9 @@
 plugins {
-    id("marquetry.tool")
+    id("gewebe.tool")
 }
 
 application {
-    mainClass = "io.github.akayashuu.marquetry.commentcheck.Main"
+    mainClass = "io.github.akayashuu.gewebe.commentcheck.Main"
 }
 
 val checkComments = tasks.register<JavaExec>("checkComments") {

@@ -1,0 +1,13 @@
+{
+  "gewebe.page": "Page %s",
+  "gewebe.failed": "Problème dans %s",
+  "gewebe.missing": "Cette page n'existe pas.",
+  "gewebe.install.title": "Cette page a besoin de Bun",
+  "gewebe.install.message": "Ses scripts tournent avec Bun %s, absent de cet ordinateur. Le télécharger depuis github.com/oven-sh/bun (environ 70 Mo) dans le dossier gewebe du jeu ?",
+  "gewebe.install.running": "Téléchargement de Bun",
+  "gewebe.install.failed": "Bun n'a pas pu être installé",
+  "gewebe.index.title": "Pages",
+  "gewebe.index.search": "Rechercher",
+  "gewebe.index.none": "Aucun pack de ressources n'apporte encore de page. Mets-en une dans assets/<nom>/pages/ puis appuie sur F5.",
+  "gewebe.index.unknown": "Aucune page ne porte ce nom."
+}

@@ -1,10 +1,65 @@
-![Marquetry](docs/assets/banner.png)
+![Gewebe](docs/assets/banner.png)
 
-[![CI](https://github.com/Akayashuu/marquetry/actions/workflows/ci.yml/badge.svg)](https://github.com/Akayashuu/marquetry/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Akayashuu/marquetry)](https://github.com/Akayashuu/marquetry/releases)
+[![CI](https://github.com/Akayashuu/gewebe/actions/workflows/ci.yml/badge.svg)](https://github.com/Akayashuu/gewebe/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Akayashuu/gewebe)](https://github.com/Akayashuu/gewebe/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Marquetry is a Java library that lays out HTML and CSS, runs the JavaScript or TypeScript of the page, and draws the result with whatever canvas you give it. There is no Chromium, no WebView and no hidden browser window. It comes with a Minecraft mod, so a screen of the game can be a page in a resource pack.
+Gewebe is a Java library that lays out HTML and CSS, runs the JavaScript or TypeScript of the page, and draws the result on any canvas you give it. There is no Chromium, no WebView and no hidden browser window.
+
+Use it for the interface of a game or a tool, or to turn pages into images. Images work out of the box, and so does Minecraft through a mod. Anything else needs a `Canvas` of eleven methods.
+
+*Gewebe* is German for a woven cloth, and there is a web inside.
+
+![A departures board drawn from a page](docs/assets/board.png)
+
+This board is [one HTML file](docs/assets/board.html) of thirty lines, script included. The banner and the logo above are pages too.
+
+## Draw a page
+
+```java
+Host host = new Host() {
+    @Override
+    public Optional<String> read(String name) {
+        return Optional.empty();
+    }
+
+    @Override
+    public void report(Report report) {
+        System.err.println(report.text());
+    }
+};
+Letters letters = new Letters(new Font("SansSerif", Font.PLAIN, 1), name -> new BufferedImage(1, 1, TYPE_INT_ARGB));
+Size size = new Size(720, 420);
+
+try (Page page = Page.open(html, host, Surroundings.alone(letters), size)) {
+    ImageCanvas canvas = new ImageCanvas(size, 2, letters);
+    page.view().draw(canvas);
+    ImageIO.write(canvas.image(), "png", new File("page.png"));
+}
+```
+
+`Host` answers what a page asks for: the files next to it, and the functions you offer to its scripts. Scripts run on [Bun](https://bun.sh), which must be installed. A page without scripts does not need it.
+
+`core` has no dependency at all and works alone when the behaviour is written in Java:
+
+```java
+View view = new View(Markup.parse(html), List.of(Stylesheet.parse(css)), Surroundings.alone(letters), size);
+view.on(Signal.CLICK, "#buy", event -> buy());
+view.draw(canvas);
+```
+
+From a terminal, without writing any Java:
+
+```sh
+./gradlew :preview:installDist
+preview/build/install/preview/bin/preview page.html page.png 720 420 2
+```
+
+The jars of `core`, `script` and `raster` are in the [releases](https://github.com/Akayashuu/gewebe/releases).
+
+## In Minecraft
+
+The `fabric` module draws pages with the renderer of the game, as screens or on the HUD.
 
 ![A market where goods go on an order slip, then get paid](docs/assets/market.webp)
 
@@ -12,13 +67,13 @@ Marquetry is a Java library that lays out HTML and CSS, runs the JavaScript or T
 |---|---|
 | ![Skill tree](docs/assets/atlas.webp) | ![Compass, place and frame rate over the game](docs/assets/hud.png) |
 
-These three run in Minecraft and are [plain pages](showcase/src/client/resources/assets/marquetry-showcase/pages): the market is one HTML file, one style sheet and two TypeScript files. The [Java side](showcase/src/client/java/io/github/akayashuu/marquetry/showcase) only keeps the emeralds and says where the player looks.
+These three run in Minecraft and are [plain pages](showcase/src/client/resources/assets/gewebe-showcase/pages): the market is one HTML file, one style sheet and two TypeScript files. The [Java side](showcase/src/client/java/io/github/akayashuu/gewebe/showcase) only keeps the emeralds and says where the player looks.
 
-## Try it in Minecraft
+### Try it in Minecraft
 
 You need Minecraft 1.21.1 with [Fabric](https://fabricmc.net/use/) and [Fabric API](https://modrinth.com/mod/fabric-api).
 
-1. Put `marquetry-fabric-<version>.jar` from the [releases](https://github.com/Akayashuu/marquetry/releases) in the `mods` folder. Add `marquetry-showcase-<version>.jar` for the pages above: the market opens from the title screen, the HUD with H, and the skill tree with `/marquetry marquetry-showcase:atlas`.
+1. Put `gewebe-fabric-<version>.jar` from the [releases](https://github.com/Akayashuu/gewebe/releases) in the `mods` folder. Add `gewebe-showcase-<version>.jar` for the pages above: the market opens from the title screen, the HUD with H, and the skill tree with `/gewebe gewebe-showcase:atlas`.
 2. Create `assets/hello/pages/main.html` in a resource pack:
 
    ```html
@@ -33,13 +88,13 @@ You need Minecraft 1.21.1 with [Fabric](https://fabricmc.net/use/) and [Fabric A
    <script>let count = 0;</script>
    ```
 
-3. In the game, run `/marquetry hello:main`. Edit the file, press F5, and the page is read again.
+3. In the game, run `/gewebe hello:main`. Edit the file, press F5, and the page is read again.
 
-`/marquetry` alone lists every page the resource packs bring.
+`/gewebe` alone lists every page the resource packs bring.
 
-Scripts run on [Bun](https://bun.sh). If it is not installed, the mod asks before it downloads the official build (about 70 MB) into the game folder, and checks its SHA-256. Pages without scripts never need it.
+If Bun is not installed, the mod asks before it downloads the official build (about 70 MB) into the game folder, and checks its SHA-256. Pages without scripts never need it.
 
-## Use it in a mod
+### Use it in a mod
 
 ```java
 Identifier shop = Identifier.of("my-mod", "shop");
@@ -63,23 +118,6 @@ addEventListener("restocked", ({ detail }) => console.log(detail));
 
 The [Minecraft guide](docs/minecraft.md) covers images, items, translations, sounds and the HUD.
 
-## Use it without Minecraft
-
-`core` has no dependency at all. Give it a tree, style sheets and something that measures words, and it draws on any `Canvas`:
-
-```java
-View view = new View(Markup.parse(html), List.of(Stylesheet.parse(css)), Surroundings.alone(letters), size);
-view.on(Signal.CLICK, "#buy", event -> buy());
-view.draw(canvas);
-```
-
-`raster` is a canvas that draws into an image, and `preview` turns a page into a PNG from a terminal. The logo and the banner of this repository are [pages](docs/assets) drawn that way.
-
-```sh
-./gradlew :preview:installDist
-preview/build/install/preview/bin/preview page.html page.png 480 270 2
-```
-
 ## What works
 
 | | |
@@ -97,7 +135,7 @@ The exact lists are in [HTML and CSS](docs/html-and-css.md) and [Scripts](docs/s
 - Rounded corners do not cut what is inside them. Margins of a parent and its child do not merge.
 - There is no `<canvas>`, SVG, video, `WebSocket`, `MutationObserver` or `ResizeObserver`. `fetch` does not reach the network.
 - Words can only be selected in fields.
-- A property Marquetry does not know is left out and reported with its line, never silently.
+- A property Gewebe does not know is left out and reported with its line, never silently.
 
 **Scripts are not a sandbox.** They cannot see the file system or the network by themselves, but Bun is not a security boundary. Trust a page as you would trust a mod.
 
@@ -134,4 +172,4 @@ Java 21 is needed. Bun is needed for the tests of scripts.
 
 ## License
 
-[MIT](LICENSE). Marquetry is not affiliated with Mojang, Microsoft or Bun.
+[MIT](LICENSE). Gewebe is not affiliated with Mojang, Microsoft or Bun.

@@ -1,4 +1,4 @@
 plugins {
-    id("marquetry.java") apply false
+    id("gewebe.java") apply false
     alias(libs.plugins.fabric.loom) apply false
 }

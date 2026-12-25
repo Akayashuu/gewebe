@@ -1,9 +1,9 @@
 plugins {
-    id("marquetry.tool")
+    id("gewebe.tool")
 }
 
 application {
-    mainClass = "io.github.akayashuu.marquetry.preview.Main"
+    mainClass = "io.github.akayashuu.gewebe.preview.Main"
 }
 
 dependencies {

@@ -1,0 +1,29 @@
+<style>
+  :root { --ink: #1f2a30; --paper: #efe6d2; --vermilion: #c2452d; --quiet: #a9b8ba; --line: #40525a; }
+  body { margin: 0; height: 100vh; padding: 32px 40px; color: var(--paper); background: var(--ink); font-size: 18px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 16px; border-bottom: 3px solid var(--paper); }
+  h1 { margin: 0; font-size: 36px; }
+  header span { font-size: 27px; }
+  .train { display: grid; grid-template-columns: 80px 1fr 80px 120px; align-items: center; height: 56px; border-bottom: 1px solid var(--line); }
+  .train b { font-size: 21px; }
+  .quiet { color: var(--quiet); }
+  .train :last-child { text-align: right; }
+  .late { color: #f0866f; }
+  .next { margin: 0 -16px; padding: 0 16px; color: var(--ink); background: var(--paper); }
+  .next .quiet { color: #5b6a6d; }
+  main { margin-top: 12px; }
+</style>
+<header><h1>Departures</h1><span id="clock"></span></header>
+<main></main>
+<script>
+  const trains = [
+    ["14:08", "Hamburg", 7, 0], ["14:15", "Leipzig", 2, 0], ["14:21", "Prague", 11, 12],
+    ["14:36", "Rostock", 4, 0], ["14:40", "Vienna", 9, 5],
+  ];
+  document.querySelector("#clock").textContent = "14:03";
+  document.querySelector("main").innerHTML = trains.map(([time, town, track, late], rank) => `
+    <div class="train ${rank === 0 ? "next" : ""}">
+      <span>${time}</span><b>${town}</b><span class="quiet">${track}</span>
+      <span class="${late ? "late" : "quiet"}">${late ? `+${late} min` : "On time"}</span>
+    </div>`).join("");
+</script>
