@@ -150,7 +150,7 @@ Measured on one Linux desktop with Bun 1.5.0, with a warm JVM, on a page with a 
 | Change of the page by a script | 7 to 12 µs |
 | Frame where nothing moves, without drawing | under 1 µs |
 | Read, style, lay out and draw a page of 120 cards into an image | about 4 ms |
-| The same for a table of 1,000 rows | about 11 ms |
+| The same for a table of 1,000 rows | about 12 ms |
 | Memory of the script process | about 30 MB for each open page |
 
 ## Build

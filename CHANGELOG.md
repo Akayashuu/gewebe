@@ -11,7 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
-- Pages open and draw faster: about 2 times for a small page of cards, 3 times for 120 cards, 4 times for a table of 200 rows and 6 times for one of 1,000 rows.
+- Pages open and draw faster: about 2 times for a page of 12 cards, 6 times for 120 cards, 9 times for a table of 200 rows and 30 times for one of 1,000 rows.
 - `raster` puts straight edges on whole image pixels, so lines are sharp and boxes that touch leave no seam. A border is never thinner than one image pixel.
 
 ### Fixed
