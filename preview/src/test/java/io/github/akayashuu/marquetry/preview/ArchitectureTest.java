@@ -1,0 +1,19 @@
+package io.github.akayashuu.marquetry.preview;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+
+import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.junit.AnalyzeClasses;
+import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchRule;
+
+@AnalyzeClasses(
+        packages = "io.github.akayashuu.marquetry.preview",
+        importOptions = ImportOption.DoNotIncludeTests.class)
+final class ArchitectureTest {
+    @ArchTest
+    static final ArchRule PREVIEWS_KNOW_NOTHING_OF_THE_GAME =
+            noClasses().should().dependOnClassesThat().resideInAPackage("net.minecraft..");
+
+    private ArchitectureTest() {}
+}

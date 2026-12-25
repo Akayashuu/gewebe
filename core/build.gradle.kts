@@ -1,4 +1,3 @@
 plugins {
-    id("vitrail.java")
-    `java-library`
+    id("marquetry.library")
 }

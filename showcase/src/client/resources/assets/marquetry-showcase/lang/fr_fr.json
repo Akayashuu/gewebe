@@ -1,0 +1,17 @@
+{
+  "marquetry-showcase.open": "Marquetry",
+  "marquetry-showcase.title": "Comptoir",
+  "marquetry-showcase.subtitle": "Choisis un objet, une quantité, puis paie.",
+  "marquetry-showcase.search": "Rechercher",
+  "marquetry-showcase.count": "Quantité",
+  "marquetry-showcase.fast": "Double clic pour acheter",
+  "marquetry-showcase.buy": "Acheter pour %s",
+  "marquetry-showcase.bought": "%s x %s acheté",
+  "marquetry-showcase.tab.all": "Tout",
+  "marquetry-showcase.tab.food": "Vivres",
+  "marquetry-showcase.tab.tools": "Outils",
+  "marquetry-showcase.tab.stone": "Pierre",
+  "marquetry-showcase.kind.food": "Frais de ce matin.",
+  "marquetry-showcase.kind.tools": "Fait pour durer.",
+  "marquetry-showcase.kind.stone": "Taillé à la main."
+}

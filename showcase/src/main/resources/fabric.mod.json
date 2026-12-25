@@ -1,9 +1,13 @@
 {
   "schemaVersion": 1,
-  "id": "vitrail-showcase",
-  "version": "0.1.0",
-  "name": "Vitrail showcase",
+  "id": "marquetry-showcase",
+  "version": "${version}",
+  "name": "Marquetry showcase",
+  "description": "A shop drawn by Marquetry, opened from the title screen.",
+  "authors": ["Akayashuu"],
+  "contact": { "sources": "https://github.com/Akayashuu/marquetry" },
+  "license": "MIT",
   "environment": "client",
-  "entrypoints": { "client": ["dev.vsk.vitrail.showcase.Showcase"] },
-  "depends": { "vitrail": "*", "fabric-api": "*" }
+  "entrypoints": { "client": ["io.github.akayashuu.marquetry.showcase.Showcase"] },
+  "depends": { "marquetry": "*", "fabric-api": "*", "minecraft": "~1.21.1" }
 }

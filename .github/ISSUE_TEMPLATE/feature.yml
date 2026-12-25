@@ -1,0 +1,15 @@
+name: Something is missing
+description: A property, an element or a function you need
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you want to build
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: How you would write it
+      render: html
