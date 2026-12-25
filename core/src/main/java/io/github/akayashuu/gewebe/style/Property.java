@@ -164,6 +164,8 @@ public enum Property {
     OVERFLOW_WRAP("normal break-word break-all", Reach.CHILDREN),
     /** Where a box goes in its line. */
     VERTICAL_ALIGN("baseline middle top bottom"),
+    /** Whether the cells of a table share their borders. */
+    BORDER_COLLAPSE("separate collapse", Reach.CHILDREN),
     /** The mark before a list item. */
     LIST_STYLE_TYPE("disc decimal none", Reach.CHILDREN),
     /** The shadows behind the box. */

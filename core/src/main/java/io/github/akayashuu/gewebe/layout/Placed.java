@@ -35,6 +35,18 @@ sealed interface Placed {
             return Keyword.BASELINE;
         }
 
+        boolean meets(Words next, double gap) {
+            return owner == next.owner && Math.abs(x + width + gap - next.x) < 1;
+        }
+
+        Words until(double end) {
+            return new Words(owner, style, run, x, end - x);
+        }
+
+        Words saying(String words) {
+            return new Words(owner, style, new Piece.Run(words, run.start()), x, width);
+        }
+
         double letters() {
             return style.length(Property.FONT_SIZE).within(0);
         }

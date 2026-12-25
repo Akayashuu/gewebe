@@ -8,7 +8,6 @@ import io.github.akayashuu.gewebe.geometry.Size;
 import io.github.akayashuu.gewebe.style.Keyword;
 import io.github.akayashuu.gewebe.style.Property;
 import io.github.akayashuu.gewebe.style.Style;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -18,10 +17,7 @@ final class Widths {
         WIDE
     }
 
-    private record Question(Element element, Fit fit) {}
-
     private final Layout layout;
-    private final Map<Question, Double> known = new HashMap<>();
 
     Widths(Layout layout) {
         this.layout = layout;
@@ -33,20 +29,32 @@ final class Widths {
         return wide <= free ? wide : Math.max(of(element, Fit.NARROW), free);
     }
 
+    double around(Element table, double wanted) {
+        Style style = layout.style(table);
+        double inset = style.inset(0).horizontal();
+        return wanted >= content(table, style, Fit.WIDE) + inset
+                ? wanted
+                : Math.max(wanted, least(table));
+    }
+
     double least(Element element) {
         if (layout.solid(element)) {
             return of(element, Fit.NARROW);
         }
-        Style style = layout.style(element);
-        return content(element, style, Fit.NARROW) + style.inset(0).horizontal();
+        Known here = layout.known(element);
+        if (Double.isNaN(here.least())) {
+            Style style = here.style();
+            here.least(content(element, style, Fit.NARROW) + style.inset(0).horizontal());
+        }
+        return here.least();
     }
 
     double of(Element element, Fit fit) {
-        Question question = new Question(element, fit);
-        Double found = known.get(question);
+        Map<Fit, Double> known = layout.known(element).widths();
+        Double found = known.get(fit);
         if (found == null) {
             found = measure(element, fit);
-            known.put(question, found);
+            known.put(fit, found);
         }
         return found;
     }
@@ -85,20 +93,26 @@ final class Widths {
     }
 
     private double flex(Element element, Style style, Fit fit) {
-        List<Double> items =
-                layout.items(element).stream().map(child -> outer(child, fit)).toList();
         Keyword direction = style.keyword(Property.FLEX_DIRECTION);
         boolean stacked =
                 direction == Keyword.COLUMN
                         || direction == Keyword.COLUMN_REVERSE
                         || (fit == Fit.NARROW && style.keyword(Property.FLEX_WRAP) == Keyword.WRAP);
         double gap = style.length(Property.COLUMN_GAP).within(0, 0);
-        var sizes = items.stream().mapToDouble(Double::doubleValue);
-        return stacked ? sizes.max().orElse(0) : sizes.sum() + gap * Math.max(0, items.size() - 1);
+        List<Element> items = layout.items(element);
+        double sum = 0;
+        double widest = 0;
+        for (Element child : items) {
+            double wide = outer(child, fit);
+            sum += wide;
+            widest = Math.max(widest, wide);
+        }
+        return stacked ? widest : sum + gap * Math.max(0, items.size() - 1);
     }
 
     private double flow(Element element, Style style, Fit fit) {
         double widest = 0;
+        boolean blocks = false;
         Lines lines = lines(style, fit);
         for (Node node : layout.nodes(element)) {
             boolean block =
@@ -107,11 +121,15 @@ final class Widths {
                             && !layout.style(child).leaves()
                             && Flow.takesLine(layout.style(child));
             if (block && node instanceof Element child) {
+                blocks = true;
                 widest = Math.max(widest, Math.max(lines.longest(), outer(child, fit)));
                 lines = lines(style, fit);
             } else {
                 lines.add(node, element, style);
             }
+        }
+        if (fit == Fit.WIDE && !blocks) {
+            layout.known(element).measured(lines);
         }
         return Math.max(widest, lines.longest());
     }

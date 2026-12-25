@@ -182,7 +182,8 @@ public final class Markup {
     }
 
     private boolean opens() {
-        return cursor.peek(1).chars().anyMatch(Character::isLetter);
+        String next = cursor.peek(1);
+        return !next.isEmpty() && Character.isLetter(next.charAt(0));
     }
 
     private void words() {
@@ -241,7 +242,7 @@ public final class Markup {
     }
 
     private void close() throws SyntaxException {
-        SyntaxException wrong = cursor.fault("");
+        Cursor start = cursor.mark();
         cursor.expect("</");
         String tag = cursor.name().toLowerCase(Locale.ROOT);
         cursor.skipBlanks();
@@ -254,7 +255,7 @@ public final class Markup {
         }
         if (!open.tag().equals(tag)) {
             String expected = open == root ? "nothing to close" : "\"</" + open.tag() + ">\"";
-            throw wrong.because("expected " + expected + " but found \"</" + tag + ">\"");
+            throw start.fault("expected " + expected + " but found \"</" + tag + ">\"");
         }
         leave();
     }

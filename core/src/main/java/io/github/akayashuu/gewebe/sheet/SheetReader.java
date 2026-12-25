@@ -50,11 +50,11 @@ final class SheetReader {
     }
 
     private void special(Predicate<Size> media) throws SyntaxException {
-        SyntaxException here = cursor.fault("");
+        Cursor here = cursor.mark();
         String name = cursor.name();
         String written = cursor.takeOutside("{;").strip();
         if (cursor.take(";")) {
-            leave(here.because("\"@" + name + "\" is not known"));
+            leave(here.fault("\"@" + name + "\" is not known"));
             return;
         }
         cursor.expect("{");
@@ -63,18 +63,18 @@ final class SheetReader {
             case "supports", "layer" -> rules(media);
             case "keyframes", "-webkit-keyframes" -> keyframes(Fills.bare(written));
             default -> {
-                leave(here.because("\"@" + name + "\" is not known"));
+                leave(here.fault("\"@" + name + "\" is not known"));
                 skip();
             }
         }
         cursor.expect("}");
     }
 
-    private Predicate<Size> condition(SyntaxException here, String written) {
+    private Predicate<Size> condition(Cursor here, String written) {
         try {
             return Media.parse(written);
         } catch (SyntaxException wrong) {
-            leave(here.because(wrong.problem()));
+            leave(here.fault(wrong.problem()));
             return size -> false;
         }
     }
@@ -119,7 +119,7 @@ final class SheetReader {
     }
 
     private void rule(Predicate<Size> media) throws SyntaxException {
-        SyntaxException here = cursor.fault("");
+        Cursor here = cursor.mark();
         String written = cursor.takeUntil("{").strip();
         Declaration.Block block = block();
         cursor.expect("}");
@@ -128,7 +128,7 @@ final class SheetReader {
                 rules.add(new Stylesheet.Rule(chain, media, block));
             }
         } catch (SyntaxException wrong) {
-            leave(here.because(wrong.problem()));
+            leave(here.fault(wrong.problem()));
         }
     }
 

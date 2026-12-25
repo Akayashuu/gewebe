@@ -135,7 +135,7 @@ The exact lists are in [HTML and CSS](docs/html-and-css.md) and [Scripts](docs/s
 - Rounded corners do not cut what is inside them. Margins of a parent and its child do not merge.
 - There is no `<canvas>`, SVG, video, `WebSocket`, `MutationObserver` or `ResizeObserver`. `fetch` does not reach the network.
 - Words can only be selected in fields.
-- A property Gewebe does not know is left out and reported with its line, never silently.
+- A property Gewebe does not know is left out and reported with its line. A few that would change nothing here, such as `will-change`, are [accepted without a word](docs/html-and-css.md#accepted-without-effect).
 
 **Scripts are not a sandbox.** They cannot see the file system or the network by themselves, but Bun is not a security boundary. Trust a page as you would trust a mod.
 
@@ -149,6 +149,8 @@ Measured on one Linux desktop with Bun 1.5.0, with a warm JVM, on a page with a 
 | Key press heard by a script | 35 to 75 µs |
 | Change of the page by a script | 7 to 12 µs |
 | Frame where nothing moves, without drawing | under 1 µs |
+| Read, style, lay out and draw a page of 120 cards into an image | about 4 ms |
+| The same for a table of 1,000 rows | about 11 ms |
 | Memory of the script process | about 30 MB for each open page |
 
 ## Build

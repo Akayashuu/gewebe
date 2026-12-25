@@ -6,11 +6,23 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class Content {
-    private final List<Fragment> children = new ArrayList<>();
-    private final List<Strip> strips = new ArrayList<>();
-    private final List<Piece> pieces = new ArrayList<>();
+    private final List<Fragment> children;
+    private final List<Strip> strips;
+    private final List<Piece> pieces;
     private double width;
     private double height;
+
+    Content() {
+        this.children = new ArrayList<>(0);
+        this.strips = new ArrayList<>(0);
+        this.pieces = new ArrayList<>(1);
+    }
+
+    private Content(Content like) {
+        this.children = new ArrayList<>(like.children.size());
+        this.strips = new ArrayList<>(like.strips.size());
+        this.pieces = new ArrayList<>(like.pieces.size());
+    }
 
     void add(Fragment child) {
         children.add(child);
@@ -35,7 +47,7 @@ final class Content {
     }
 
     Content inside(Edges inset) {
-        Content moved = new Content();
+        Content moved = new Content(this);
         children.forEach(child -> moved.add(child.shifted(inset.left(), inset.top())));
         strips.forEach(strip -> moved.add(strip.shifted(inset.left(), inset.top())));
         pieces.forEach(piece -> moved.add(piece.shifted(inset.left(), inset.top())));

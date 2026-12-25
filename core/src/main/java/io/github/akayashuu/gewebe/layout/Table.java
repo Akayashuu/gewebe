@@ -7,11 +7,11 @@ import io.github.akayashuu.gewebe.style.Keyword;
 import io.github.akayashuu.gewebe.style.Property;
 import io.github.akayashuu.gewebe.style.Style;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Pattern;
 
 final class Table {
@@ -19,6 +19,7 @@ final class Table {
 
     private final Layout layout;
     private final Size inner;
+    private final boolean shared;
     private final double gap;
     private final double rowGap;
     private final Content content = new Content();
@@ -26,15 +27,14 @@ final class Table {
     Table(Layout layout, Style style, Size inner) {
         this.layout = layout;
         this.inner = inner;
-        this.gap = style.length(Property.COLUMN_GAP).within(0, 0);
-        this.rowGap = style.length(Property.ROW_GAP).within(0, 0);
+        this.shared = Collapse.wanted(style);
+        this.gap = shared ? 0 : style.length(Property.COLUMN_GAP).within(0, 0);
+        this.rowGap = shared ? 0 : style.length(Property.ROW_GAP).within(0, 0);
     }
-
-    private record Slot(int row, int column) {}
 
     Content lay(Element table) {
         List<Element> rows = rows(table);
-        List<Cells.Cell> cells = cells(rows);
+        List<Cells.Cell> cells = dressed(table, rows);
         double top = captions(table);
         Cells.Sizes widths =
                 columns(cells)
@@ -42,12 +42,12 @@ final class Table {
                                 inner.width(),
                                 Grid.needs(layout, Widths.Fit.WIDE),
                                 Cells.Rest.STRETCH);
-        Cells.Needs tall =
-                new Cells.Needs(cell -> height(cell, widths), cell -> height(cell, widths));
+        Cells.Needs tall = Cells.Needs.same(cell -> height(cell, widths));
         Cells.Sizes heights =
                 new Cells(Cells.automatic(rows.size()), cells, Axis.DOWN, rowGap)
                         .sizes(inner.height() - top, tall, Cells.Rest.STRETCH);
         Map<Element, List<Fragment>> groups = new LinkedHashMap<>();
+        Laid laid = new Laid(byRow(cells, rows.size()), widths, heights);
         for (int at = 0; at < rows.size(); at++) {
             Box box =
                     new Box(
@@ -55,25 +55,26 @@ final class Table {
                             top + heights.before(at),
                             widths.total(),
                             heights.of(new Cells.Span(at, 1)));
-            Fragment row = row(rows.get(at), at, box, new Laid(cells, widths, heights));
+            Fragment row = row(rows.get(at), at, box, laid);
             Element parent = rows.get(at).parent().orElse(table);
             groups.computeIfAbsent(parent, one -> new ArrayList<>()).add(row);
         }
-        groups.forEach((parent, inside) -> put(table, parent, inside));
+        boolean covers = cells.stream().anyMatch(cell -> cell.down().count() > 1);
+        groups.forEach((parent, inside) -> put(table, parent, covers ? inside.reversed() : inside));
         content.grow(top + heights.total());
         return content;
     }
 
     double width(Element table, Widths.Fit fit) {
-        return columns(cells(rows(table)))
+        return columns(dressed(table, rows(table)))
                 .sizes(Double.NaN, Grid.needs(layout, fit), Cells.Rest.LEAVE)
                 .total();
     }
 
-    private record Laid(List<Cells.Cell> cells, Cells.Sizes widths, Cells.Sizes heights) {}
+    private record Laid(List<List<Cells.Cell>> rows, Cells.Sizes widths, Cells.Sizes heights) {}
 
     private Cells columns(List<Cells.Cell> cells) {
-        int count = cells.stream().mapToInt(cell -> cell.across().end()).max().orElse(0);
+        int count = Cells.reach(cells, Axis.ACROSS);
         return new Cells(Cells.automatic(count), cells, Axis.ACROSS, gap);
     }
 
@@ -98,19 +99,27 @@ final class Table {
 
     private Fragment row(Element element, int rank, Box box, Laid laid) {
         List<Fragment> inside = new ArrayList<>();
-        for (Cells.Cell cell : laid.cells) {
-            if (cell.down().start() == rank) {
-                double tall = laid.heights.of(cell.down());
-                Fragment one = lay(cell, laid.widths);
-                double free = tall - one.box().height();
-                Keyword wanted = one.style().keyword(Property.VERTICAL_ALIGN);
-                double down =
-                        wanted == Keyword.MIDDLE ? free / 2 : wanted == Keyword.BOTTOM ? free : 0;
-                double x = laid.widths.before(cell.across().start());
-                inside.add(one.stretched(tall, down).shifted(x, 0));
-            }
+        for (Cells.Cell cell : laid.rows.get(rank)) {
+            double tall = laid.heights.of(cell.down());
+            Fragment one = lay(cell, laid.widths);
+            double free = tall - one.box().height();
+            Keyword wanted = one.style().keyword(Property.VERTICAL_ALIGN);
+            double down = wanted == Keyword.MIDDLE ? free / 2 : wanted == Keyword.BOTTOM ? free : 0;
+            double x = laid.widths.before(cell.across().start());
+            inside.add(one.stretched(tall, down).shifted(x, 0));
         }
         return fragment(element, box, inside);
+    }
+
+    private static List<List<Cells.Cell>> byRow(List<Cells.Cell> cells, int count) {
+        List<List<Cells.Cell>> rows = new ArrayList<>(count);
+        for (int row = 0; row < count; row++) {
+            rows.add(new ArrayList<>());
+        }
+        for (Cells.Cell cell : cells) {
+            rows.get(cell.down().start()).add(cell);
+        }
+        return Collections.unmodifiableList(rows);
     }
 
     private Fragment lay(Cells.Cell cell, Cells.Sizes widths) {
@@ -152,31 +161,38 @@ final class Table {
         return layout.style(element).keyword(Property.DISPLAY) == display;
     }
 
-    private List<Cells.Cell> cells(List<Element> rows) {
-        List<Cells.Cell> cells = new ArrayList<>();
-        Set<Slot> taken = new HashSet<>();
-        for (int row = 0; row < rows.size(); row++) {
-            int column = 0;
-            for (Element element : layout.items(rows.get(row))) {
-                while (taken.contains(new Slot(row, column))) {
-                    column++;
-                }
-                Cells.Span across = new Cells.Span(column, count(element, "colspan"));
-                int down = Math.min(rows.size() - row, count(element, "rowspan"));
-                cells.add(new Cells.Cell(element, across, new Cells.Span(row, down)));
-                take(taken, across, new Cells.Span(row, down));
-                column = across.end();
+    private List<Cells.Cell> dressed(Element table, List<Element> rows) {
+        Known here = layout.known(table);
+        List<Cells.Cell> cells = here.cells();
+        if (cells == null) {
+            cells = cells(rows);
+            here.cells(cells);
+            if (shared) {
+                new Collapse(layout, table, rows, Cells.reach(cells, Axis.ACROSS)).dress(cells);
             }
         }
         return cells;
     }
 
-    private static void take(Set<Slot> taken, Cells.Span across, Cells.Span down) {
-        for (int row = down.start(); row < down.end(); row++) {
-            for (int column = across.start(); column < across.end(); column++) {
-                taken.add(new Slot(row, column));
+    private List<Cells.Cell> cells(List<Element> rows) {
+        List<Cells.Cell> cells = new ArrayList<>();
+        Map<Integer, Integer> taken = new HashMap<>();
+        for (int row = 0; row < rows.size(); row++) {
+            int column = 0;
+            for (Element element : layout.items(rows.get(row))) {
+                while (!taken.isEmpty() && taken.getOrDefault(column, 0) > row) {
+                    column++;
+                }
+                Cells.Span across = new Cells.Span(column, count(element, "colspan"));
+                int down = Math.min(rows.size() - row, count(element, "rowspan"));
+                cells.add(new Cells.Cell(element, across, new Cells.Span(row, down)));
+                for (int at = column; down > 1 && at < across.end(); at++) {
+                    taken.merge(at, row + down, Math::max);
+                }
+                column = across.end();
             }
         }
+        return cells;
     }
 
     private static int count(Element element, String name) {

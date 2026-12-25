@@ -20,6 +20,13 @@ public final class Cursor {
         return new Cursor(text);
     }
 
+    /** Another cursor on the same text, which stays here when this one moves. */
+    public Cursor mark() {
+        Cursor mark = new Cursor(text);
+        mark.at = at;
+        return mark;
+    }
+
     /** Whether the whole text was read. */
     public boolean done() {
         return at >= text.length();

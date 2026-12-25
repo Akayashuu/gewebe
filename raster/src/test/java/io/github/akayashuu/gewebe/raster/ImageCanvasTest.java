@@ -12,6 +12,7 @@ import io.github.akayashuu.gewebe.style.Colour;
 import io.github.akayashuu.gewebe.style.Corners;
 import io.github.akayashuu.gewebe.style.Font;
 import io.github.akayashuu.gewebe.style.Gradient;
+import io.github.akayashuu.gewebe.style.Shadows;
 import java.awt.image.BufferedImage;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -36,6 +37,23 @@ final class ImageCanvasTest {
     }
 
     @Test
+    void boxesThatMeetBetweenTwoPixelsLeaveNoSeam() {
+        canvas.fill(Outline.square(new Box(0, 0, 5.2, 5)), RED);
+        canvas.fill(Outline.square(new Box(5.2, 0, 5, 5)), RED);
+
+        assertThat(at(9, 4)).isEqualTo(RED);
+        assertThat(at(10, 4)).isEqualTo(RED);
+    }
+
+    @Test
+    void theThinnestBorderStillShows() {
+        canvas.border(Outline.square(new Box(0.1, 0.1, 10, 5)), Stroke.even(0.1, RED));
+
+        assertThat(at(4, 0)).isEqualTo(RED);
+        assertThat(at(4, 1).invisible()).isTrue();
+    }
+
+    @Test
     void roundCornersLeaveTheCornerEmpty() {
         canvas.fill(new Outline(new Box(0, 0, 10, 10), new Corners(5, 0, 0, 0)), RED);
 
@@ -51,6 +69,43 @@ final class ImageCanvasTest {
 
         assertThat(at(20, 3)).isEqualTo(RED);
         assertThat(at(14, 10).invisible()).isTrue();
+    }
+
+    @Test
+    void anUprightGradientGoesFromTheFirstColourToTheLast() {
+        Gradient blend =
+                new Gradient(
+                        Gradient.Shape.LINEAR,
+                        180,
+                        List.of(new Gradient.Stop(RED, 0), new Gradient.Stop(BLUE, 1)));
+        canvas.fill(Outline.square(new Box(0, 0, 20, 10)), blend);
+
+        assertThat(at(3, 0).red()).isGreaterThan(240);
+        assertThat(at(3, 19).blue()).isGreaterThan(240);
+        assertThat(at(3, 10)).isEqualTo(at(37, 10));
+    }
+
+    @Test
+    void shadowsAreFullUnderTheBoxAndFadeAroundIt() {
+        Outline box = Outline.square(new Box(5, 3, 10, 4));
+        canvas.shadow(box, new Shadows.Shadow(0, 0, 2, 0, RED));
+
+        assertThat(at(20, 10)).isEqualTo(RED);
+        assertThat(at(9, 10).alpha()).isBetween(1, 254);
+        assertThat(at(7, 10).invisible()).isTrue();
+    }
+
+    @Test
+    void thickRoundBordersLeaveTheInsideEmpty() {
+        Corners round = new Corners(2, 2, 2, 2);
+        canvas.border(new Outline(new Box(0, 0, 20, 10), round), Stroke.even(2, RED));
+
+        assertThat(at(0, 0).alpha()).isLessThan(255);
+        assertThat(at(20, 3)).isEqualTo(RED);
+        assertThat(at(3, 10)).isEqualTo(RED);
+        assertThat(at(4, 10).invisible()).isTrue();
+        assertThat(at(20, 16)).isEqualTo(RED);
+        assertThat(at(20, 15).invisible()).isTrue();
     }
 
     @Test

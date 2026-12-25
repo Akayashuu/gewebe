@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 final class Scene {
     private final Element root;
@@ -25,8 +26,9 @@ final class Scene {
     private final Set<Element> scrolled = new HashSet<>();
     private List<Stylesheet> sheets;
     private Size size;
+    private Cascade cascade;
     private Fragment laid;
-    private Places places;
+    private @Nullable Places places;
     private long seen;
     private Point pointer = new Point(-1, -1);
 
@@ -36,8 +38,8 @@ final class Scene {
         this.measures = measures;
         this.size = size;
         this.listeners = new Listeners();
+        this.cascade = cascade();
         this.laid = restyle();
-        this.places = new Places(laid);
     }
 
     Element root() {
@@ -66,11 +68,13 @@ final class Scene {
 
     void resize(Size wanted) {
         size = wanted;
+        cascade = cascade();
         refresh();
     }
 
     void dress(List<Stylesheet> wanted) {
         sheets = List.copyOf(wanted);
+        cascade = cascade();
         refresh();
     }
 
@@ -82,8 +86,13 @@ final class Scene {
     }
 
     Places places() {
-        current();
-        return places;
+        Fragment shown = current();
+        Places known = places;
+        if (known == null) {
+            known = new Places(shown);
+            places = known;
+        }
+        return known;
     }
 
     List<Motions.Ended> advance(double milliseconds) {
@@ -112,7 +121,7 @@ final class Scene {
         scrolled.add(element);
         element.scrollTo(fragment.scrolled());
         if (!element.scroll().equals(before)) {
-            places = new Places(laid);
+            places = null;
             tell(Signal.SCROLL, element, Event.Tool.NONE);
         }
     }
@@ -169,14 +178,22 @@ final class Scene {
 
     private void show(Fragment fragment) {
         laid = fragment;
-        places = new Places(fragment);
+        places = null;
+        if (scrolled.isEmpty()) {
+            return;
+        }
+        Places now = new Places(fragment);
         for (Element element : scrolled) {
-            places.fragment(element).ifPresent(one -> element.scrollTo(one.scrolled()));
+            now.fragment(element).ifPresent(one -> element.scrollTo(one.scrolled()));
         }
     }
 
+    private Cascade cascade() {
+        return new Cascade(Defaults.SHEET, sheets, size);
+    }
+
     private Fragment restyle() {
-        motions.aim(new Cascade(Defaults.SHEET, sheets, size).styles(root));
+        motions.aim(cascade.styles(root));
         seen = root.revision();
         return lay();
     }

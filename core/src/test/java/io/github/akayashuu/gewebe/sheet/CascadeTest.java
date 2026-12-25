@@ -107,4 +107,38 @@ final class CascadeTest {
         Cascade cascade = new Cascade(Stylesheet.EMPTY, List.of(sheet), new Size(200, 100));
         return Objects.requireNonNull(cascade.styles(root).styles().get(element));
     }
+
+    @Test
+    void elementsAlikeShareOneStyleUntilOneChanges() throws SyntaxException {
+        Element root = Markup.parse("<p><b>a</b><b>b</b></p>");
+        Cascade cascade =
+                new Cascade(
+                        Stylesheet.EMPTY,
+                        List.of(Stylesheet.parse("b { width: 1px } .k { width: 2px }")),
+                        new Size(200, 100));
+        List<Element> both = Selector.parse("b").all(root);
+
+        var before = cascade.styles(root).styles();
+        both.getFirst().mark("k");
+        var after = cascade.styles(root).styles();
+
+        assertThat(before.get(both.getFirst())).isSameAs(before.get(both.getLast()));
+        assertThat(after.get(both.getLast())).isSameAs(before.get(both.getLast()));
+        assertThat(Objects.requireNonNull(after.get(both.getFirst())).length(Property.WIDTH))
+                .isEqualTo(Length.pixels(2));
+    }
+
+    @Test
+    void ranksFollowWhatIsAddedAndRemoved() throws SyntaxException {
+        Element root = Markup.parse("<ul><li>a</li><li>b</li><li>c</li></ul>");
+        Element list = Selector.parse("ul").first(root).orElseThrow();
+        Selector odd = Selector.parse("li:nth-child(odd)");
+        Element second = list.elements().get(1);
+
+        assertThat(odd.matches(second)).isFalse();
+        list.elements().getFirst().detach();
+        assertThat(odd.matches(second)).isTrue();
+        list.insert(0, Element.of("li"));
+        assertThat(odd.matches(second)).isFalse();
+    }
 }

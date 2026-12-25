@@ -26,7 +26,11 @@ final class Compound {
         cursor.take("*");
         if (cursor.sees(Character::isLetter)) {
             String tag = cursor.name().toLowerCase(Locale.ROOT);
-            all = new Weighed(element -> element.tag().equals(tag), Weighed.TAG);
+            all =
+                    new Weighed(
+                            element -> element.tag().equals(tag),
+                            sign -> sign.tag().equals(tag),
+                            Weighed.TAG);
         }
         while (cursor.sees(letter -> "#.:[".indexOf(letter) >= 0) && !cursor.sees("::")) {
             all = all.and(simple(cursor));
@@ -38,11 +42,16 @@ final class Compound {
         if (cursor.take("#")) {
             String id = cursor.name();
             return new Weighed(
-                    element -> element.attribute("id").filter(id::equals).isPresent(), Weighed.ID);
+                    element -> element.attribute("id").filter(id::equals).isPresent(),
+                    sign -> sign.id().equals(id),
+                    Weighed.ID);
         }
         if (cursor.take(".")) {
             String name = cursor.name();
-            return new Weighed(element -> element.classes().contains(name), Weighed.CLASS);
+            return new Weighed(
+                    element -> element.classes().contains(name),
+                    sign -> sign.classes().contains(name),
+                    Weighed.CLASS);
         }
         if (cursor.take("[")) {
             return new Weighed(attribute(cursor), Weighed.CLASS);

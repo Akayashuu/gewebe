@@ -20,7 +20,11 @@ final class Cells {
         }
     }
 
-    record Needs(ToDoubleFunction<Cell> least, ToDoubleFunction<Cell> natural) {}
+    record Needs(ToDoubleFunction<Cell> least, ToDoubleFunction<Cell> natural) {
+        static Needs same(ToDoubleFunction<Cell> both) {
+            return new Needs(both, both);
+        }
+    }
 
     enum Rest {
         STRETCH,
@@ -33,11 +37,16 @@ final class Cells {
 
     static final class Sizes {
         private final double[] each;
+        private final double[] starts;
         private final double gap;
 
         private Sizes(double[] each, double gap) {
             this.each = each;
             this.gap = gap;
+            this.starts = new double[each.length + 1];
+            for (int at = 0; at < each.length; at++) {
+                starts[at + 1] = starts[at] + each[at] + gap;
+            }
         }
 
         int count() {
@@ -45,15 +54,11 @@ final class Cells {
         }
 
         double of(Span span) {
-            double sum = gap * Math.max(0, span.count - 1);
-            for (int at = span.start; at < span.end(); at++) {
-                sum += each[at];
-            }
-            return sum;
+            return covered(each, span, gap);
         }
 
         double before(int track) {
-            return track == 0 ? 0 : of(new Span(0, track)) + gap;
+            return starts[track];
         }
 
         double total() {
@@ -77,9 +82,16 @@ final class Cells {
         return Collections.nCopies(count, Track.Sized.AUTO);
     }
 
+    static int reach(List<Cell> cells, Axis axis) {
+        int reach = 0;
+        for (Cell cell : cells) {
+            reach = Math.max(reach, cell.along(axis).end());
+        }
+        return reach;
+    }
+
     Sizes sizes(double space, Needs needs, Rest rest) {
         double[] natural = filled(space, needs.natural);
-        double[] least = filled(space, needs.least);
         double left = space - gap * Math.max(0, tracks.size() - 1);
         if (Double.isNaN(space)) {
             return new Sizes(natural, gap);
@@ -92,13 +104,17 @@ final class Cells {
             left -= sizes[at];
         }
         if (weights > 0) {
-            share(sizes, least, left);
+            share(sizes, least(space, needs, natural), left);
         } else if (left < 0) {
-            shrink(sizes, least, -left);
+            shrink(sizes, least(space, needs, natural), -left);
         } else if (rest == Rest.STRETCH) {
             stretch(sizes, left);
         }
         return new Sizes(sizes, gap);
+    }
+
+    private double[] least(double space, Needs needs, double[] natural) {
+        return needs.least.equals(needs.natural) ? natural : filled(space, needs.least);
     }
 
     private double[] filled(double space, ToDoubleFunction<Cell> need) {
@@ -115,10 +131,18 @@ final class Cells {
         for (Cell cell : cells) {
             Span span = cell.along(axis);
             if (span.count > 1) {
-                widen(sizes, span, need.applyAsDouble(cell) - new Sizes(sizes, gap).of(span));
+                widen(sizes, span, need.applyAsDouble(cell) - covered(sizes, span, gap));
             }
         }
         return sizes;
+    }
+
+    private static double covered(double[] sizes, Span span, double gap) {
+        double sum = gap * Math.max(0, span.count - 1);
+        for (int at = span.start; at < span.end(); at++) {
+            sum += sizes[at];
+        }
+        return sum;
     }
 
     private void widen(double[] sizes, Span span, double missing) {

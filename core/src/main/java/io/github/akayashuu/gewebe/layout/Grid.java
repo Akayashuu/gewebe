@@ -10,7 +10,6 @@ import io.github.akayashuu.gewebe.style.Style;
 import io.github.akayashuu.gewebe.style.Track;
 import io.github.akayashuu.gewebe.style.Tracks;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -31,9 +30,8 @@ final class Grid {
     }
 
     Content lay(Element element) {
-        List<Element> items = items(element);
         List<Track> columns = tracks(Property.GRID_TEMPLATE_COLUMNS, inner.width(), gap);
-        List<Cells.Cell> cells = placed(items, Math.max(1, columns.size()));
+        List<Cells.Cell> cells = placed(layout.ordered(element), Math.max(1, columns.size()));
         List<Track> across = completed(columns, cells, Axis.ACROSS, Track.Sized.AUTO);
         Keyword justify = style.keyword(Property.JUSTIFY_CONTENT);
         Cells.Sizes widths =
@@ -67,7 +65,7 @@ final class Grid {
 
     double width(Element element, Widths.Fit fit) {
         List<Track> columns = tracks(Property.GRID_TEMPLATE_COLUMNS, Double.NaN, gap);
-        List<Cells.Cell> cells = placed(items(element), Math.max(1, columns.size()));
+        List<Cells.Cell> cells = placed(layout.ordered(element), Math.max(1, columns.size()));
         Cells across =
                 new Cells(
                         completed(columns, cells, Axis.ACROSS, Track.Sized.AUTO),
@@ -88,7 +86,7 @@ final class Grid {
     }
 
     private Cells.Needs heights(Cells.Sizes widths) {
-        return new Cells.Needs(cell -> height(cell, widths), cell -> height(cell, widths));
+        return Cells.Needs.same(cell -> height(cell, widths));
     }
 
     private double height(Cells.Cell cell, Cells.Sizes widths) {
@@ -101,12 +99,6 @@ final class Grid {
         return Double.isNaN(space)
                 ? Spread.NONE
                 : Spread.of(wanted, space - sizes.total(), sizes.count());
-    }
-
-    private List<Element> items(Element element) {
-        List<Element> items = new ArrayList<>(layout.items(element));
-        items.sort(Comparator.comparingDouble(child -> layout.style(child).amount(Property.ORDER)));
-        return items;
     }
 
     private List<Track> tracks(Property property, double space, double between) {
@@ -128,7 +120,7 @@ final class Grid {
 
     private List<Track> completed(
             List<Track> written, List<Cells.Cell> cells, Axis axis, Track usual) {
-        int needed = cells.stream().mapToInt(cell -> cell.along(axis).end()).max().orElse(0);
+        int needed = Cells.reach(cells, axis);
         List<Track> all = new ArrayList<>(written);
         while (all.size() < needed) {
             all.add(usual);
@@ -249,8 +241,10 @@ final class Grid {
                 !layout.solid(element)
                         && Layout.stretches(own, own.length(Property.WIDTH), justify);
         double free = space.width() - own.margin(space.width()).horizontal();
-        double automatic = fills ? free : layout.widths().fit(element, space.width());
-        double wide = own.length(Property.WIDTH).within(space.width(), automatic);
+        double wide = own.length(Property.WIDTH).within(space.width());
+        if (Double.isNaN(wide)) {
+            wide = fills ? free : layout.widths().fit(element, space.width());
+        }
         Size fixed = new Size(Layout.wideness(own, space.width(), wide), height);
         return layout.lay(new Layout.Request(element, space, fixed));
     }

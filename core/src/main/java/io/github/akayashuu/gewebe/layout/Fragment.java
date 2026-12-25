@@ -11,10 +11,13 @@ import io.github.akayashuu.gewebe.style.Length;
 import io.github.akayashuu.gewebe.style.Property;
 import io.github.akayashuu.gewebe.style.Style;
 import io.github.akayashuu.gewebe.style.Transform;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 
 /** An element with its place, measured from the corner of its parent. */
 public record Fragment(Element element, Style style, Box box, Inside inside) {
@@ -32,23 +35,35 @@ public record Fragment(Element element, Style style, Box box, Inside inside) {
 
         /** Copies the parts, the children in the order they are drawn. */
         public Inside {
-            children = children.stream().sorted(LAYERS).toList();
+            children = layered(children);
             strips = List.copyOf(strips);
             pieces = List.copyOf(pieces);
         }
 
         Inside shifted(double down) {
             return new Inside(
-                    children.stream().map(child -> child.shifted(0, down)).toList(),
-                    strips.stream().map(strip -> strip.shifted(0, down)).toList(),
-                    pieces.stream().map(piece -> piece.shifted(0, down)).toList(),
+                    each(children, child -> child.shifted(0, down)),
+                    each(strips, strip -> strip.shifted(0, down)),
+                    each(pieces, piece -> piece.shifted(0, down)),
                     extent);
+        }
+
+        private static List<Fragment> layered(List<Fragment> children) {
+            for (Fragment child : children) {
+                boolean plain =
+                        child.style.keyword(Property.POSITION) == Keyword.STATIC
+                                && child.style.amount(Property.Z_INDEX) == 0;
+                if (!plain) {
+                    return children.stream().sorted(LAYERS).toList();
+                }
+            }
+            return List.copyOf(children);
         }
     }
 
     /** The children from the one drawn first to the one drawn last, sticky ones in sight. */
     public List<Fragment> layers() {
-        return style.cuts() ? inside.children.stream().map(this::stuck).toList() : inside.children;
+        return style.cuts() ? each(inside.children, this::stuck) : inside.children;
     }
 
     /** How far the content goes past the box. */
@@ -113,11 +128,12 @@ public record Fragment(Element element, Style style, Box box, Inside inside) {
     public Fragment dressed(Map<Element, Style> styles) {
         Inside dressed =
                 new Inside(
-                        inside.children.stream().map(child -> child.dressed(styles)).toList(),
-                        inside.strips.stream().map(strip -> strip.dressed(styles)).toList(),
-                        inside.pieces.stream().map(piece -> piece.dressed(styles)).toList(),
+                        each(inside.children, child -> child.dressed(styles)),
+                        each(inside.strips, strip -> strip.dressed(styles)),
+                        each(inside.pieces, piece -> piece.dressed(styles)),
                         inside.extent);
-        return new Fragment(element, styles.getOrDefault(element, style), box, dressed);
+        Style next = Collapse.kept(style, styles.getOrDefault(element, style));
+        return new Fragment(element, next, box, dressed);
     }
 
     double baseline() {
@@ -146,6 +162,17 @@ public record Fragment(Element element, Style style, Box box, Inside inside) {
                 style,
                 new Box(box.x(), box.y(), box.width(), height),
                 down == 0 ? inside : inside.shifted(down));
+    }
+
+    private static <T> List<T> each(List<T> all, UnaryOperator<T> change) {
+        if (all.isEmpty()) {
+            return all;
+        }
+        List<T> changed = new ArrayList<>(all.size());
+        for (T one : all) {
+            changed.add(change.apply(one));
+        }
+        return Collections.unmodifiableList(changed);
     }
 
     private Optional<Element> flowing(Point inner) {

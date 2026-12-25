@@ -3,10 +3,14 @@ package io.github.akayashuu.gewebe.raster;
 import io.github.akayashuu.gewebe.geometry.Size;
 import io.github.akayashuu.gewebe.layout.Measures;
 import io.github.akayashuu.gewebe.style.Font;
+import io.github.akayashuu.gewebe.style.Gradient;
 import java.awt.RenderingHints;
 import java.awt.font.FontRenderContext;
 import java.awt.image.BufferedImage;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
+import org.jspecify.annotations.Nullable;
 
 /** Measures words with a font of the machine, and images. */
 public final class Letters implements Measures {
@@ -16,8 +20,16 @@ public final class Letters implements Measures {
                     RenderingHints.VALUE_TEXT_ANTIALIAS_ON,
                     RenderingHints.VALUE_FRACTIONALMETRICS_ON);
 
+    private static final int MOST_WORDS = 8192;
+    private static final int MOST_BLENDS = 256;
+
+    private record Face(Font font, java.awt.Font drawn, Map<String, Double> widths) {}
+
+    private final Map<Font, Face> faces = new ConcurrentHashMap<>();
+    private final Map<Gradient, int[]> blends = new ConcurrentHashMap<>();
     private final java.awt.Font family;
     private final Function<String, BufferedImage> pictures;
+    private volatile @Nullable Face last;
 
     /** Letters of this font, and images found by the name the page gives them. */
     public Letters(java.awt.Font family, Function<String, BufferedImage> pictures) {
@@ -27,7 +39,16 @@ public final class Letters implements Measures {
 
     @Override
     public double width(String words, Font font) {
-        return drawn(font).getStringBounds(words, PRECISE).getWidth();
+        Face face = face(font);
+        Double known = face.widths.get(words);
+        if (known == null) {
+            if (face.widths.size() > MOST_WORDS) {
+                face.widths.clear();
+            }
+            known = face.drawn.getStringBounds(words, PRECISE).getWidth();
+            face.widths.put(words, known);
+        }
+        return known;
     }
 
     @Override
@@ -41,6 +62,29 @@ public final class Letters implements Measures {
     }
 
     java.awt.Font drawn(Font font) {
+        return face(font).drawn;
+    }
+
+    int[] blend(Gradient gradient) {
+        if (blends.size() > MOST_BLENDS) {
+            blends.clear();
+        }
+        return blends.computeIfAbsent(gradient, Ramp::colours);
+    }
+
+    private Face face(Font font) {
+        Face before = last;
+        if (before != null && before.font.equals(font)) {
+            return before;
+        }
+        Face found =
+                faces.computeIfAbsent(
+                        font, one -> new Face(one, derived(one), new ConcurrentHashMap<>()));
+        last = found;
+        return found;
+    }
+
+    private java.awt.Font derived(Font font) {
         int weight =
                 switch (font.weight()) {
                     case BOLD -> java.awt.Font.BOLD;

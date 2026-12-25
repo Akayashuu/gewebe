@@ -8,6 +8,8 @@ import java.util.Optional;
 import java.util.function.Predicate;
 
 final class Ranks {
+    private static final Among ALL = Ranks::siblings;
+
     private Ranks() {}
 
     enum End {
@@ -21,7 +23,7 @@ final class Ranks {
 
     static List<Element> before(Element element) {
         List<Element> siblings = siblings(element);
-        int rank = siblings.indexOf(element);
+        int rank = element.rank();
         return rank < 0 ? List.of() : siblings.subList(0, rank).reversed();
     }
 
@@ -35,8 +37,8 @@ final class Ranks {
 
     static Optional<Predicate<Element>> nth(String name, String written) throws SyntaxException {
         return switch (name) {
-            case "nth-child" -> Optional.of(counted(written, End.FIRST, Ranks::siblings));
-            case "nth-last-child" -> Optional.of(counted(written, End.LAST, Ranks::siblings));
+            case "nth-child" -> Optional.of(counted(written, End.FIRST, ALL));
+            case "nth-last-child" -> Optional.of(counted(written, End.LAST, ALL));
             case "nth-of-type" -> Optional.of(counted(written, End.FIRST, Ranks::alike));
             case "nth-last-of-type" -> Optional.of(counted(written, End.LAST, Ranks::alike));
             default -> Optional.empty();
@@ -61,7 +63,7 @@ final class Ranks {
         int start = rest.isEmpty() ? 0 : (int) Lengths.number(Cursor.over(rest));
         return element -> {
             List<Element> all = among.of(element);
-            int rank = all.indexOf(element);
+            int rank = among == ALL ? element.rank() : all.indexOf(element);
             int count = end == End.FIRST ? rank + 1 : all.size() - rank;
             int gone = count - start;
             return step == 0 ? gone == 0 : gone % step == 0 && gone / step >= 0;

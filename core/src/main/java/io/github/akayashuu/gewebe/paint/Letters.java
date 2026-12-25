@@ -25,6 +25,10 @@ final class Letters {
         this.measures = measures;
     }
 
+    static boolean spills(Style style) {
+        return !style.as(Shadows.class, Property.TEXT_SHADOW).all().isEmpty();
+    }
+
     void draw(Piece piece, Point corner) {
         if (piece.words().isEmpty()) {
             return;

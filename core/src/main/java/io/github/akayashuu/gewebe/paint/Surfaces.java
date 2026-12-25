@@ -23,6 +23,11 @@ final class Surfaces {
         this.measures = measures;
     }
 
+    static boolean spills(Style style) {
+        return !style.as(Shadows.class, Property.BOX_SHADOW).all().isEmpty()
+                || style.length(Property.OUTLINE_WIDTH).within(0, 0) > 0;
+    }
+
     void draw(Style style, Box box) {
         Outline outline = new Outline(box, style.corners(box.size()));
         for (var shadow : style.as(Shadows.class, Property.BOX_SHADOW).all().reversed()) {

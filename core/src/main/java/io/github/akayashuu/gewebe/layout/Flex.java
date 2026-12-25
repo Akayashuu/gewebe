@@ -7,7 +7,6 @@ import io.github.akayashuu.gewebe.style.Property;
 import io.github.akayashuu.gewebe.style.Style;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 
 final class Flex {
@@ -70,9 +69,7 @@ final class Flex {
 
     private List<List<Item>> lines(Element element) {
         boolean wraps = style.keyword(Property.FLEX_WRAP) == Keyword.WRAP;
-        List<Element> children = new ArrayList<>(layout.items(element));
-        children.sort(
-                Comparator.comparingDouble(child -> layout.style(child).amount(Property.ORDER)));
+        List<Element> children = layout.ordered(element);
         List<List<Item>> lines = new ArrayList<>();
         List<Item> line = new ArrayList<>();
         for (Element child : children) {
@@ -131,13 +128,19 @@ final class Flex {
         boolean fills =
                 !layout.solid(child)
                         && Layout.stretches(own, own.length(Property.WIDTH), alignment(own));
-        double natural = fills ? stretched : layout.widths().fit(child, inner.width());
-        double wanted = own.length(Property.WIDTH).within(inner.width(), natural);
+        double wanted = own.length(Property.WIDTH).within(inner.width());
+        if (Double.isNaN(wanted)) {
+            wanted = fills ? stretched : layout.widths().fit(child, inner.width());
+        }
         return Layout.wideness(own, inner.width(), wanted);
     }
 
     private double outer(List<Item> line) {
-        return line.stream().mapToDouble(Item::outer).sum() + gap * (line.size() - 1);
+        double sum = 0;
+        for (Item item : line) {
+            sum += item.outer();
+        }
+        return sum + gap * (line.size() - 1);
     }
 
     private Laid lay(List<Item> line) {

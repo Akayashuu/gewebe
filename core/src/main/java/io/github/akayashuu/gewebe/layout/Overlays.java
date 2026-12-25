@@ -11,21 +11,36 @@ import io.github.akayashuu.gewebe.style.Property;
 import io.github.akayashuu.gewebe.style.Style;
 import io.github.akayashuu.gewebe.style.Transform;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 final class Overlays {
     private Overlays() {}
 
+    static Set<Keyword> loose(Collection<Style> styles) {
+        Set<Keyword> loose = EnumSet.noneOf(Keyword.class);
+        for (Style style : styles) {
+            if (style.leaves()) {
+                loose.add(style.keyword(Property.POSITION));
+            }
+        }
+        return loose;
+    }
+
     static Fragment over(Layout layout, Fragment page) {
         List<Element> fixed = new ArrayList<>();
-        gather(layout, page.element(), Keyword.FIXED, fixed);
+        if (layout.holds(Keyword.FIXED)) {
+            gather(layout, page.element(), Keyword.FIXED, fixed);
+        }
         List<Fragment> all = new ArrayList<>(page.inside().children());
         Point scrolled = page.scrolled();
         for (Element element : fixed) {
             Fragment pinned = Pins.pinned(layout, element, page.box(), Point.ZERO);
             all.add(pinned.shifted(scrolled.x(), scrolled.y()));
         }
-        Fragment covered = with(page, all);
+        Fragment covered = fixed.isEmpty() ? page : with(page, all);
         List<Element> open = new ArrayList<>();
         opened(layout, page.element(), open);
         if (open.isEmpty()) {

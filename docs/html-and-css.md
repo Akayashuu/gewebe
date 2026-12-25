@@ -34,13 +34,21 @@ One pixel is one pixel of the interface. In Minecraft, that follows the GUI scal
 
 `overflow` `background` `background-color` `background-image` `background-size` `background-repeat` `object-fit` `color` `opacity` `visibility` `box-shadow` `text-shadow` `z-index` `cursor` `pointer-events` `accent-color` `caret-color`
 
-`font` `font-family` `font-size` `font-weight` `font-style` `line-height` `letter-spacing` `text-align` `text-transform` `text-decoration` `text-overflow` `white-space` `overflow-wrap` `vertical-align` `list-style-type`
+`font` `font-family` `font-size` `font-weight` `font-style` `line-height` `letter-spacing` `text-align` `text-transform` `text-decoration` `text-overflow` `white-space` `overflow-wrap` `vertical-align` `list-style-type` `border-collapse`
 
 `transform` `transform-origin` `transition` `animation` `content`
+
+## Accepted without effect
+
+These are left out without a report, since they would change nothing or cannot be followed: `border-style` `outline-style` `user-select` `will-change` `appearance` `image-rendering` `touch-action` `scrollbar-width` `scrollbar-color` `scrollbar-gutter` `color-scheme` `font-smooth` `resize` `text-rendering` `scroll-behavior` `overscroll-behavior` `contain` `isolation` `tab-size` `hyphens` `text-wrap`, `box-sizing: border-box`, and every property that starts with a dash.
+
+Any other unknown property is reported with its line.
 
 ## Differences to know
 
 - `width` and `height` always count the padding and the border.
+- Borders are drawn solid, `dashed` and `dotted` ones too.
+- With `border-collapse: collapse`, the widest of the borders that meet wins, and the colour of the cell wins over the row, the row over the group, the group over the table.
 - Margins of neighbours merge, margins of a parent and its child do not.
 - `overflow: hidden` cuts along a rectangle, even with rounded corners.
 - `position: sticky` works for a direct child of the box that scrolls.

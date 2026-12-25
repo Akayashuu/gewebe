@@ -13,12 +13,39 @@ import java.awt.geom.Path2D;
 import java.awt.geom.Rectangle2D;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 final class Shapes {
     static final int OPAQUE = 255;
+    private static final boolean JOINED = false;
     private static final double BEND = 0.5523;
 
-    record Side(Shape shape, Colour colour) {}
+    enum Side {
+        TOP,
+        RIGHT,
+        BOTTOM,
+        LEFT;
+
+        double width(Stroke stroke) {
+            Edges widths = stroke.widths();
+            return switch (this) {
+                case TOP -> widths.top();
+                case RIGHT -> widths.right();
+                case BOTTOM -> widths.bottom();
+                case LEFT -> widths.left();
+            };
+        }
+
+        Colour colour(Stroke stroke) {
+            Stroke.Sides colours = stroke.colours();
+            return switch (this) {
+                case TOP -> colours.top();
+                case RIGHT -> colours.right();
+                case BOTTOM -> colours.bottom();
+                case LEFT -> colours.left();
+            };
+        }
+    }
 
     private enum Way {
         RIGHT(1, 0),
@@ -77,7 +104,7 @@ final class Shapes {
         path.curveTo(first.x(), first.y(), second.x(), second.y(), to.x(), to.y());
     }
 
-    private static Outline within(Outline outline, Edges widths) {
+    static Outline within(Outline outline, Edges widths) {
         double thinnest =
                 Math.min(
                         Math.min(widths.top(), widths.bottom()),
@@ -85,28 +112,52 @@ final class Shapes {
         return new Outline(outline.box().within(widths), outline.corners().grown(-thinnest));
     }
 
-    static Shape ring(Outline outline, Edges widths) {
-        Area ring = new Area(of(outline));
-        ring.subtract(new Area(of(within(outline, widths))));
+    static Outline above(Outline outline, double end) {
+        Box box = outline.box();
+        Corners round = outline.corners();
+        return new Outline(
+                new Box(box.x(), box.y(), box.width(), end - box.y()),
+                new Corners(round.topLeft(), round.topRight(), 0, 0));
+    }
+
+    static Outline below(Outline outline, double start) {
+        Box box = outline.box();
+        Corners round = outline.corners();
+        return new Outline(
+                new Box(box.x(), start, box.width(), box.bottom() - start),
+                new Corners(0, 0, round.bottomRight(), round.bottomLeft()));
+    }
+
+    static Shape ring(Outline outline, Outline inner) {
+        Path2D ring = new Path2D.Double(Path2D.WIND_EVEN_ODD);
+        ring.append(of(outline), JOINED);
+        ring.append(of(inner), JOINED);
         return ring;
     }
 
-    static List<Side> sides(Outline outline, Stroke stroke) {
-        Shape ring = ring(outline, stroke.widths());
-        Stroke.Sides colours = stroke.colours();
+    static Optional<Colour> only(Stroke stroke) {
+        List<Side> seen = new ArrayList<>();
+        for (Side side : Side.values()) {
+            if (side.width(stroke) > 0) {
+                seen.add(side);
+            }
+        }
+        boolean alike = seen.stream().map(side -> side.colour(stroke)).distinct().count() == 1;
+        return alike ? Optional.of(seen.getFirst().colour(stroke)) : Optional.empty();
+    }
+
+    static Shape side(Outline outline, Stroke stroke, Side side) {
         Point[] outer = points(outline.box());
         Point[] inner = points(outline.box().within(stroke.widths()));
-        List<Colour> clockwise =
-                List.of(colours.top(), colours.right(), colours.bottom(), colours.left());
-        List<Side> sides = new ArrayList<>();
-        for (int at = 0; at < outer.length; at++) {
-            int next = (at + 1) % outer.length;
-            Shape corner = path(outer[at], outer[next], inner[next], inner[at]);
-            Area side = new Area(corner);
-            side.intersect(new Area(ring));
-            sides.add(new Side(side, clockwise.get(at)));
+        int at = List.of(Side.values()).indexOf(side);
+        int next = (at + 1) % outer.length;
+        Shape cut = path(outer[at], outer[next], inner[next], inner[at]);
+        if (outline.corners().square()) {
+            return cut;
         }
-        return sides;
+        Area shape = new Area(cut);
+        shape.intersect(new Area(ring(outline, within(outline, stroke.widths()))));
+        return shape;
     }
 
     private static Point[] points(Box box) {

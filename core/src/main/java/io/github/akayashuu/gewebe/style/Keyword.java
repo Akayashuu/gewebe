@@ -21,6 +21,10 @@ public enum Keyword implements Value {
     TABLE_ROW,
     /** One cell of a row. */
     TABLE_CELL,
+    /** Borders of their own, with some space between the cells. */
+    SEPARATE,
+    /** One border shared by the cells on both sides. */
+    COLLAPSE,
     /** Takes a whole line, with a mark before it. */
     LIST_ITEM,
     /** Flows with the words around it. */

@@ -8,14 +8,13 @@ import io.github.akayashuu.gewebe.geometry.Edges;
 import io.github.akayashuu.gewebe.style.Keyword;
 import io.github.akayashuu.gewebe.style.Property;
 import io.github.akayashuu.gewebe.style.Style;
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.List;
 
 final class Lines {
     static final double ASCENT = 0.8;
 
+    private static final double SLACK = 0.001;
     private static final String DOTS = "\u2026";
 
     private static final class Open {
@@ -39,9 +38,10 @@ final class Lines {
     private final double width;
     private final Atoms atoms;
     private final List<Line> lines = new ArrayList<>();
-    private final Deque<Open> open = new ArrayDeque<>();
+    private final List<Open> open = new ArrayList<>(0);
     private double cursor;
     private double pending;
+    private boolean portable = true;
 
     Lines(Layout layout, Style style, double width, Atoms atoms) {
         this.layout = layout;
@@ -61,17 +61,25 @@ final class Lines {
         }
     }
 
-    double finish(Content content, double down) {
+    boolean fits(double space) {
+        return portable && longest() <= space + SLACK;
+    }
+
+    double finish(Content content, double space, double down) {
         double y = 0;
         double empty = lines.size() > 1 ? style.lineHeight() : 0;
         for (Line line : lines) {
-            y += line.put(content, aligned(width - line.right()), down + y, empty);
+            y += line.put(content, aligned(space - line.right()), down + y, empty);
         }
         return y;
     }
 
     double longest() {
-        return lines.stream().mapToDouble(Line::right).max().orElse(0);
+        double longest = 0;
+        for (Line line : lines) {
+            longest = Math.max(longest, line.right());
+        }
+        return longest;
     }
 
     private double aligned(double free) {
@@ -89,9 +97,10 @@ final class Lines {
         Style own = layout.style(child);
         Edges margin = own.margin(width);
         Edges inset = own.inset(width);
+        portable &= !own.stretchy();
         settle();
         cursor += margin.left();
-        open.addLast(new Open(child, own, cursor));
+        open.add(new Open(child, own, cursor));
         cursor += inset.left();
         for (Node inner : layout.nodes(child)) {
             add(inner, child, own);
@@ -123,11 +132,12 @@ final class Lines {
     }
 
     private void atom(Element child) {
+        portable = false;
         Fragment laid = atoms.lay(child, width);
         Edges margin = layout.style(child).margin(width);
         double wide = laid.box().width() + margin.horizontal();
         double gap = cursor > 0 ? pending : 0;
-        if (cursor > 0 && cursor + gap + wide > width && Runs.wraps(style)) {
+        if (cursor > 0 && cursor + gap + wide > width + SLACK && Runs.wraps(style)) {
             next();
             gap = 0;
         }
@@ -170,8 +180,8 @@ final class Lines {
     private void word(Piece.Run run, Element owner, Style own) {
         double wide = layout.wide(run.words(), own);
         double gap = cursor > 0 ? pending : 0;
-        if (cursor + gap + wide <= width) {
-            place(run, owner, own);
+        if (cursor + gap + wide <= width + SLACK) {
+            place(new Placed.Words(owner, own, run, cursor + gap, wide), gap);
         } else {
             squeeze(run, owner, own);
         }
@@ -197,8 +207,12 @@ final class Lines {
     private void place(Piece.Run run, Element owner, Style own) {
         double gap = cursor > 0 ? pending : 0;
         double wide = layout.wide(run.words(), own);
-        join(new Placed.Words(owner, own, run, cursor + gap, wide), gap);
-        cursor += gap + wide;
+        place(new Placed.Words(owner, own, run, cursor + gap, wide), gap);
+    }
+
+    private void place(Placed.Words words, double gap) {
+        lines.getLast().join(words, gap);
+        cursor += gap + words.width();
         pending = 0;
     }
 
@@ -226,23 +240,6 @@ final class Lines {
 
     private static boolean dotted(Style own) {
         return !Runs.wraps(own) && own.keyword(Property.TEXT_OVERFLOW) == Keyword.ELLIPSIS;
-    }
-
-    private void join(Placed.Words added, double gap) {
-        List<Placed> line = lines.getLast().items();
-        if (!line.isEmpty()
-                && line.getLast() instanceof Placed.Words last
-                && last.owner() == added.owner()
-                && Math.abs(last.x() + last.width() + gap - added.x()) < 1) {
-            String text = last.run().words() + (gap > 0 ? " " : "") + added.run().words();
-            double wide = added.x() + added.width() - last.x();
-            Piece.Run run = new Piece.Run(text, last.run().start());
-            line.set(
-                    line.size() - 1,
-                    new Placed.Words(last.owner(), last.style(), run, last.x(), wide));
-        } else {
-            line.add(added);
-        }
     }
 
     private void shorten(Piece.Run run, Element owner, Style own) {

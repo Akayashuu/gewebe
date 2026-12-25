@@ -7,15 +7,44 @@ import io.github.akayashuu.gewebe.style.Property;
 import io.github.akayashuu.gewebe.style.Style;
 import java.util.ArrayList;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 final class Line {
     record Span(Element owner, Style style, double from, double to) {}
 
-    private final List<Placed> items = new ArrayList<>();
-    private final List<Span> spans = new ArrayList<>();
+    private final List<Placed> items = new ArrayList<>(1);
+    private final List<Span> spans = new ArrayList<>(0);
+    private Placed.@Nullable Words last;
+    private @Nullable StringBuilder joined;
 
     List<Placed> items() {
+        Placed.Words words = last;
+        if (words != null) {
+            items.add(joined == null ? words : words.saying(joined.toString()));
+            last = null;
+            joined = null;
+        }
         return items;
+    }
+
+    void join(Placed.Words added, double gap) {
+        if (last == null && !items.isEmpty() && items.getLast() instanceof Placed.Words words) {
+            items.removeLast();
+            last = words;
+        }
+        Placed.Words before = last;
+        if (before == null || !before.meets(added, gap)) {
+            items();
+            last = added;
+            return;
+        }
+        StringBuilder text = joined;
+        if (text == null) {
+            text = new StringBuilder(before.run().words());
+            joined = text;
+        }
+        text.append(gap > 0 ? " " : "").append(added.run().words());
+        last = before.until(added.x() + added.width());
     }
 
     void add(Span span) {
@@ -23,15 +52,21 @@ final class Line {
     }
 
     double right() {
-        double words = items.isEmpty() ? 0 : items.getLast().x() + items.getLast().width();
-        return Math.max(words, spans.stream().mapToDouble(Span::to).max().orElse(0));
+        List<Placed> all = items();
+        double words = all.isEmpty() ? 0 : all.getLast().x() + all.getLast().width();
+        double right = words;
+        for (Span span : spans) {
+            right = Math.max(right, span.to);
+        }
+        return right;
     }
 
     double put(Content content, double shift, double down, double empty) {
         double ascent = 0;
         double descent = 0;
-        double tall = items.isEmpty() ? empty : 0;
-        for (Placed item : items) {
+        List<Placed> all = items();
+        double tall = all.isEmpty() ? empty : 0;
+        for (Placed item : all) {
             tall = Math.max(tall, item.height());
             if (!pinned(item)) {
                 ascent = Math.max(ascent, item.ascent());
@@ -42,7 +77,7 @@ final class Line {
         for (Span span : spans) {
             content.add(strip(span, shift, down + ascent));
         }
-        for (Placed item : items) {
+        for (Placed item : all) {
             double top = top(item, height, ascent);
             put(content, item, shift, down + top);
         }

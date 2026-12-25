@@ -26,7 +26,7 @@ record Chain(List<Step> steps, int weight, Goal goal) {
         LATER
     }
 
-    record Step(Link link, Predicate<Element> test) {}
+    record Step(Link link, Weighed compound) {}
 
     static Chain read(Cursor cursor) throws SyntaxException {
         List<Step> steps = new ArrayList<>();
@@ -36,7 +36,7 @@ record Chain(List<Step> steps, int weight, Goal goal) {
         while (more) {
             Weighed compound =
                     cursor.sees("::") ? new Weighed(element -> true, 0) : Compound.read(cursor);
-            steps.add(new Step(link, compound.test()));
+            steps.add(new Step(link, compound));
             weight += compound.weight();
             if (cursor.take("::")) {
                 return new Chain(List.copyOf(steps), weight + 1, new Goal(part(cursor)));
@@ -55,6 +55,10 @@ record Chain(List<Step> steps, int weight, Goal goal) {
 
     boolean matches(Element element) {
         return matches(element, steps.size() - 1);
+    }
+
+    boolean fits(Sign sign) {
+        return steps.getLast().compound.sieve().test(sign);
     }
 
     private static Link link(Cursor cursor) {
@@ -85,21 +89,29 @@ record Chain(List<Step> steps, int weight, Goal goal) {
 
     private boolean matches(Element element, int index) {
         Step step = steps.get(index);
-        if (!step.test.test(element)) {
+        if (!step.compound.test().test(element)) {
             return false;
         }
         if (index == 0) {
             return true;
         }
-        return candidates(element, step.link).stream().anyMatch(one -> matches(one, index - 1));
+        return switch (step.link) {
+            case INSIDE -> above(element, index - 1);
+            case CHILD -> element.parent().filter(one -> matches(one, index - 1)).isPresent();
+            case NEXT -> Ranks.before(element).stream().limit(1).anyMatch(next(index));
+            case LATER -> Ranks.before(element).stream().anyMatch(next(index));
+        };
     }
 
-    private static List<Element> candidates(Element element, Link link) {
-        return switch (link) {
-            case INSIDE -> element.ancestors();
-            case CHILD -> element.parent().stream().toList();
-            case NEXT -> Ranks.before(element).stream().limit(1).toList();
-            case LATER -> Ranks.before(element);
-        };
+    private Predicate<Element> next(int index) {
+        return element -> matches(element, index - 1);
+    }
+
+    private boolean above(Element element, int index) {
+        Element around = element.parent().orElse(null);
+        while (around != null && !matches(around, index)) {
+            around = around.parent().orElse(null);
+        }
+        return around != null;
     }
 }

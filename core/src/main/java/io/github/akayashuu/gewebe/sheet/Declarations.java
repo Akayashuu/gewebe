@@ -31,7 +31,6 @@ final class Declarations {
                     "scrollbar-gutter",
                     "color-scheme",
                     "border-style",
-                    "border-collapse",
                     "outline-style",
                     "font-smooth",
                     "resize",
@@ -65,7 +64,7 @@ final class Declarations {
                 String name = cursor.name();
                 cursor.skipBlanks();
                 cursor.expect(":");
-                SyntaxException here = cursor.fault("");
+                Cursor here = cursor.mark();
                 String written = cursor.takeOutside(";}").strip();
                 Matcher forced = IMPORTANT.matcher(written);
                 boolean strong = forced.find();
@@ -83,12 +82,12 @@ final class Declarations {
         cursor.takeWhile(letter -> Character.isWhitespace(letter) || letter == ';');
     }
 
-    private static List<Declaration> placed(SyntaxException here, String name, String written)
+    private static List<Declaration> placed(Cursor here, String name, String written)
             throws SyntaxException {
         try {
             return declared(name, written);
         } catch (SyntaxException inside) {
-            throw here.because(name + ": " + inside.problem());
+            throw here.fault(name + ": " + inside.problem());
         }
     }
 

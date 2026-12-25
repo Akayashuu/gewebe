@@ -17,6 +17,7 @@ import io.github.akayashuu.gewebe.style.Corners;
 import io.github.akayashuu.gewebe.style.Keyword;
 import io.github.akayashuu.gewebe.style.Property;
 import io.github.akayashuu.gewebe.style.Style;
+import org.jspecify.annotations.Nullable;
 
 /** Draws a laid out tree on a canvas. */
 public final class Painter {
@@ -24,11 +25,13 @@ public final class Painter {
     private static final double SHORTEST_BAR = 8;
     private static final int BAR_STRENGTH = 110;
     private static final int HELD_STRENGTH = 110;
+    private static final double NEAR = 16;
 
     private final Canvas canvas;
     private final Measures measures;
     private final Surfaces surfaces;
     private final Letters letters;
+    private @Nullable Box sight;
 
     /** A painter for this canvas, measuring words the same way. */
     public Painter(Canvas canvas, Measures measures) {
@@ -55,7 +58,10 @@ public final class Painter {
         if (opacity < 1) {
             canvas.fade(opacity);
         }
+        Box before = sight;
+        sight = bent ? null : before;
         whole(fragment, fragment.box().shifted(corner.x(), corner.y()));
+        sight = before;
         if (opacity < 1) {
             canvas.restore();
         }
@@ -67,12 +73,18 @@ public final class Painter {
     private void whole(Fragment fragment, Box box) {
         Style style = fragment.style();
         boolean visible = visible(style);
-        if (visible) {
-            surfaces.draw(style, box);
+        boolean near = near(box, NEAR);
+        surface(style, box);
+        if (visible && near) {
             new Widgets(canvas, style).draw(fragment.element(), box);
         }
         if (style.cuts()) {
-            canvas.clip(box.within(style.border()));
+            if (!near) {
+                return;
+            }
+            Box inner = box.within(style.border());
+            canvas.clip(inner);
+            sight = sight == null ? inner : sight.shared(inner);
         }
         if (visible) {
             image(fragment, box);
@@ -82,6 +94,21 @@ public final class Painter {
             bars(fragment, box);
             canvas.release();
         }
+    }
+
+    private void surface(Style style, Box box) {
+        if (visible(style) && (near(box, NEAR) || Surfaces.spills(style))) {
+            surfaces.draw(style, box);
+        }
+    }
+
+    private boolean near(Box box, double around) {
+        Box seen = sight;
+        return seen == null
+                || (box.right() + around > seen.x()
+                        && box.x() - around < seen.right()
+                        && box.bottom() + around > seen.y()
+                        && box.y() - around < seen.bottom());
     }
 
     private static boolean visible(Style style) {
@@ -103,25 +130,29 @@ public final class Painter {
                                 style.keyword(Property.OBJECT_FIT)));
     }
 
-    private void inside(Fragment fragment, Box box) {
+    private void inside(Fragment fragment, Box around) {
         Point scrolled = fragment.scrolled();
-        Point corner = new Point(box.x() - scrolled.x(), box.y() - scrolled.y());
+        Point corner = new Point(around.x() - scrolled.x(), around.y() - scrolled.y());
         for (Strip strip : fragment.inside().strips()) {
-            if (visible(strip.style())) {
-                surfaces.draw(strip.style(), strip.box().shifted(corner.x(), corner.y()));
-            }
+            surface(strip.style(), strip.box().shifted(corner.x(), corner.y()));
         }
         boolean writes = fragment.element().role().typed();
         if (writes && fragment.element().is(State.FOCUS)) {
             held(fragment, corner);
         }
         for (Piece piece : fragment.inside().pieces()) {
-            if (visible(piece.style())) {
-                letters.draw(piece, corner);
-            }
+            write(piece, corner);
         }
         for (Fragment child : fragment.layers()) {
             draw(child, corner);
+        }
+    }
+
+    private void write(Piece piece, Point corner) {
+        Box line = piece.box().shifted(corner.x(), corner.y());
+        boolean near = near(line, line.height()) || Letters.spills(piece.style());
+        if (near && visible(piece.style())) {
+            letters.draw(piece, corner);
         }
     }
 

@@ -129,7 +129,9 @@ final class Motions {
     private void aim(Element element, Style goal) {
         Style before = goals.get(element);
         Transitions transitions = goal.as(Transitions.class, Property.TRANSITION);
-        if (before == null || (transitions.all().isEmpty() && !moves.containsKey(element))) {
+        if (before == null
+                || before == goal
+                || (transitions.all().isEmpty() && !moves.containsKey(element))) {
             return;
         }
         Style visible = shown.getOrDefault(element, before);
@@ -166,6 +168,10 @@ final class Motions {
     }
 
     private void refresh() {
+        if (moves.isEmpty() && plays.isEmpty()) {
+            shown = goals;
+            return;
+        }
         Map<Element, Style> next = new HashMap<>(goals);
         moves.forEach((element, running) -> {
             Map<Property, Value> values = new EnumMap<>(Property.class);

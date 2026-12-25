@@ -19,9 +19,13 @@ import io.github.akayashuu.gewebe.style.Style;
 import io.github.akayashuu.gewebe.style.Transform;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 /** Places every element of a styled tree. */
 public final class Layout {
@@ -30,12 +34,17 @@ public final class Layout {
     private final Map<Element, Style> styles;
     private final Measures measures;
     private final Widths widths = new Widths(this);
-    private final Map<Request, Fragment> known = new HashMap<>();
-    private final Map<Text, Element> wrapped = new HashMap<>();
+    private final Map<Element, Known> known;
+    private final Map<Style, Style> anonymous = new HashMap<>();
+    private final Map<Style, Style> bare = new HashMap<>();
+    private final Set<Keyword> loose;
+    private @Nullable Known last;
 
     private Layout(Map<Element, Style> styles, Measures measures) {
-        this.styles = new HashMap<>(styles);
+        this.styles = styles;
         this.measures = measures;
+        this.known = HashMap.newHashMap(styles.size() * 2);
+        this.loose = Overlays.loose(styles.values());
     }
 
     /** The root laid over the whole interface, with everything inside it. */
@@ -47,8 +56,45 @@ public final class Layout {
     }
 
     Style style(Element element) {
-        return styles.computeIfAbsent(
-                element, one -> Cascade.anonymous(style(one.parent().orElseThrow())));
+        return known(element).style();
+    }
+
+    Known known(Element element) {
+        Known here = last;
+        if (here != null && here.element() == element) {
+            return here;
+        }
+        here = known.get(element);
+        if (here == null) {
+            here = new Known(element, decided(element));
+            known.put(element, here);
+        }
+        last = here;
+        return here;
+    }
+
+    void dress(Element element, Style style) {
+        if (known(element).style() != style) {
+            last = null;
+            known.put(element, new Known(element, style));
+        }
+    }
+
+    private Style decided(Element element) {
+        Style style = written(element);
+        return Collapse.gives(style) ? bare.computeIfAbsent(style, Collapse::bare) : style;
+    }
+
+    Style written(Element element) {
+        Style style = styles.get(element);
+        return style == null
+                ? anonymous.computeIfAbsent(
+                        style(element.parent().orElseThrow()), Cascade::anonymous)
+                : style;
+    }
+
+    boolean holds(Keyword position) {
+        return loose.contains(position);
     }
 
     Widths widths() {
@@ -64,6 +110,16 @@ public final class Layout {
     }
 
     List<Node> nodes(Element element) {
+        Known here = known(element);
+        List<Node> nodes = here.nodes();
+        if (nodes == null) {
+            nodes = gathered(element);
+            here.nodes(nodes);
+        }
+        return nodes;
+    }
+
+    private List<Node> gathered(Element element) {
         Role role = element.role();
         if (role.typed() || role == Role.SELECT || element.tag().equals("input")) {
             return List.of(Text.of(new Control(element).shown()));
@@ -71,23 +127,52 @@ public final class Layout {
         if (element.generated().filter(Part.PICKER::equals).isPresent()) {
             return element.parent().orElseThrow().children();
         }
+        Optional<Element> before = element.shown(Part.BEFORE).filter(styles::containsKey);
+        Optional<Element> after = element.shown(Part.AFTER).filter(styles::containsKey);
+        if (before.isEmpty() && after.isEmpty()) {
+            return element.children();
+        }
         List<Node> nodes = new ArrayList<>(element.children());
-        element.shown(Part.BEFORE).filter(styles::containsKey).ifPresent(nodes::addFirst);
-        element.shown(Part.AFTER).filter(styles::containsKey).ifPresent(nodes::addLast);
+        before.ifPresent(nodes::addFirst);
+        after.ifPresent(nodes::addLast);
         return Collections.unmodifiableList(nodes);
     }
 
     List<Element> items(Element parent) {
+        Known here = known(parent);
+        List<Element> items = here.items();
+        if (items == null) {
+            items = boxes(parent);
+            here.items(items);
+        }
+        return items;
+    }
+
+    List<Element> ordered(Element parent) {
+        List<Element> items = items(parent);
+        for (Element item : items) {
+            if (style(item).amount(Property.ORDER) != 0) {
+                return items.stream()
+                        .sorted(
+                                Comparator.comparingDouble(
+                                        one -> style(one).amount(Property.ORDER)))
+                        .toList();
+            }
+        }
+        return items;
+    }
+
+    private List<Element> boxes(Element parent) {
         List<Element> items = new ArrayList<>();
         for (Node node : nodes(parent)) {
             switch (node) {
                 case Text text when text.words().isBlank() -> {}
-                case Text text -> items.add(wrapped.computeIfAbsent(text, parent::around));
+                case Text text -> items.add(parent.around(text));
                 case Element child when style(child).leaves() || !shown(child) -> {}
                 case Element child -> items.add(child);
             }
         }
-        return items;
+        return Collections.unmodifiableList(items);
     }
 
     boolean shown(Element element) {
@@ -100,10 +185,12 @@ public final class Layout {
     }
 
     Fragment lay(Request request) {
-        Fragment found = known.get(request);
+        Known here = known(request.element);
+        Request needed = here.needed(request);
+        Fragment found = here.fragment(needed);
         if (found == null) {
-            found = place(request);
-            known.put(request, found);
+            found = place(needed);
+            here.keep(needed, found);
         }
         return found;
     }
@@ -130,10 +217,7 @@ public final class Layout {
     }
 
     private void pin(Element element, Style style, Size size, Content content) {
-        boolean holds =
-                style.keyword(Property.POSITION) != Keyword.STATIC
-                        || !style.value(Property.TRANSFORM).equals(Transform.NONE)
-                        || element.parent().isEmpty();
+        boolean holds = holds(Keyword.ABSOLUTE) && holder(element, style);
         if (!holds) {
             return;
         }
@@ -157,6 +241,12 @@ public final class Layout {
         }
     }
 
+    private static boolean holder(Element element, Style style) {
+        return style.keyword(Property.POSITION) != Keyword.STATIC
+                || !style.value(Property.TRANSFORM).equals(Transform.NONE)
+                || element.parent().isEmpty();
+    }
+
     private double width(Request request, Style style) {
         double space = request.space.width();
         if (!Double.isNaN(request.fixed.width())) {
@@ -164,14 +254,16 @@ public final class Layout {
         }
         double written = style.length(Property.WIDTH).within(space);
         double free = Math.max(0, space - style.margin(space).horizontal());
-        boolean fits = solid(request.element) || style.keyword(Property.DISPLAY) == Keyword.TABLE;
+        boolean table = style.keyword(Property.DISPLAY) == Keyword.TABLE;
+        boolean fits = solid(request.element) || table;
         double automatic = fits ? widths.fit(request.element, space) : free;
         double ratio = ratio(request.element, style);
         double tall = style.length(Property.HEIGHT).within(request.space.height());
         if (ratio > 0 && !Double.isNaN(tall)) {
             automatic = tall * ratio;
         }
-        return wideness(style, space, Double.isNaN(written) ? automatic : written);
+        double wanted = wideness(style, space, Double.isNaN(written) ? automatic : written);
+        return table ? widths.around(request.element, wanted) : wanted;
     }
 
     private double height(Request request, Style style, double width) {
@@ -221,8 +313,22 @@ public final class Layout {
             case FLEX -> new Flex(this, style, inner).lay(element);
             case GRID -> new Grid(this, style, inner).lay(element);
             case TABLE -> new Table(this, style, inner).lay(element);
-            case FLOW -> new Flow(this, style, inner).lay(element);
+            case FLOW -> flow(element, style, inner);
         };
+    }
+
+    private Content flow(Element element, Style style, Size inner) {
+        Known here = known(element);
+        Content written = here.written(inner.width());
+        if (written != null) {
+            return written;
+        }
+        Flow flow = new Flow(this, style, inner);
+        Content content = flow.lay(element);
+        if (!flow.holdsBoxes()) {
+            here.write(inner.width(), content);
+        }
+        return content;
     }
 
     enum Kind {

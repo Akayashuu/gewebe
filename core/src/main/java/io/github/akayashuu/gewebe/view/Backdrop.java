@@ -25,7 +25,11 @@ final class Backdrop {
         Style whole = styles.get(root);
         for (Element body : root.elements()) {
             Style style = styles.get(body);
-            if (body.tag().equals("body") && whole != null && style != null && bare(whole)) {
+            if (body.tag().equals("body")
+                    && whole != null
+                    && style != null
+                    && bare(whole)
+                    && !bare(style)) {
                 return moved(root, body, styles);
             }
         }

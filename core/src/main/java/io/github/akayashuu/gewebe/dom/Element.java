@@ -24,9 +24,11 @@ public final class Element implements Node {
     private final Map<String, String> attributes = new LinkedHashMap<>();
     private final List<Node> children = new ArrayList<>();
     private final Set<State> states = EnumSet.noneOf(State.class);
-    private final Map<Part, Element> parts = new EnumMap<>(Part.class);
+    private @Nullable Map<Part, Element> parts;
     private @Nullable Element parent;
     private @Nullable Part part;
+    private @Nullable List<Element> elements;
+    private int rank = -1;
     private List<String> classes = List.of();
     private Role role;
     private long revision;
@@ -74,13 +76,20 @@ public final class Element implements Node {
 
     /** The elements directly inside this one, in order. */
     public List<Element> elements() {
-        List<Element> elements = new ArrayList<>();
-        for (Node child : children) {
-            if (child instanceof Element element) {
-                elements.add(element);
-            }
+        List<Element> known = elements;
+        if (known == null) {
+            known = counted();
+            elements = known;
         }
-        return elements;
+        return known;
+    }
+
+    /** The rank of the element among those directly inside its parent, counted from 0. */
+    public int rank() {
+        if (parent == null) {
+            return 0;
+        }
+        return parent.elements().isEmpty() ? -1 : rank;
     }
 
     /** Every element inside this one, in reading order. */
@@ -176,13 +185,14 @@ public final class Element implements Node {
 
     /** Adds a node before the one at this rank, taking it from its former parent. */
     public Element insert(int rank, Node node) {
-        if (node == this || (node instanceof Element inside && ancestors().contains(inside))) {
+        if (node == this || (node instanceof Element inside && isInside(inside))) {
             throw new IllegalArgumentException("an element cannot contain itself");
         }
-        int before = children.indexOf(node);
+        int before = node.parent().orElse(null) == this ? children.indexOf(node) : -1;
         node.detach();
         children.add(before >= 0 && before < rank ? rank - 1 : rank, node);
         belong(node, this);
+        elements = null;
         touch();
         return this;
     }
@@ -199,6 +209,7 @@ public final class Element implements Node {
         if (!children.isEmpty()) {
             children.forEach(child -> belong(child, null));
             children.clear();
+            elements = null;
             touch();
         }
         return this;
@@ -243,7 +254,12 @@ public final class Element implements Node {
 
     /** Something shown with this element that its markup does not hold. */
     public Element part(Part wanted) {
-        return parts.computeIfAbsent(
+        Map<Part, Element> known = parts;
+        if (known == null) {
+            known = new EnumMap<>(Part.class);
+            parts = known;
+        }
+        return known.computeIfAbsent(
                 wanted,
                 one -> {
                     Element made = new Element("::" + one.name().toLowerCase(Locale.ROOT));
@@ -255,7 +271,7 @@ public final class Element implements Node {
 
     /** A part of this element that was already shown. */
     public Optional<Element> shown(Part wanted) {
-        return Optional.ofNullable(parts.get(wanted));
+        return parts == null ? Optional.empty() : Optional.ofNullable(parts.get(wanted));
     }
 
     /** An element of its own around some words of this one, which keeps them. */
@@ -295,7 +311,27 @@ public final class Element implements Node {
     void drop(Node node) {
         children.removeIf(child -> child == node);
         belong(node, null);
+        elements = null;
         touch();
+    }
+
+    private boolean isInside(Element other) {
+        Element above = parent;
+        while (above != null && above != other) {
+            above = above.parent;
+        }
+        return above != null;
+    }
+
+    private List<Element> counted() {
+        List<Element> all = new ArrayList<>();
+        for (Node child : children) {
+            if (child instanceof Element element) {
+                element.rank = all.size();
+                all.add(element);
+            }
+        }
+        return Collections.unmodifiableList(all);
     }
 
     private void refresh(String name, String value) {

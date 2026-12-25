@@ -6,6 +6,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /** The value of every property of one element. */
 public final class Style {
@@ -30,9 +31,33 @@ public final class Style {
                     Property.BORDER_LEFT_WIDTH);
 
     private final Map<Property, Value> values;
+    private @Nullable Sides margin;
+    private @Nullable Sides padding;
+    private @Nullable Edges border;
+    private @Nullable Font font;
+    private double line = Double.NaN;
 
     private Style(Map<Property, Value> values) {
         this.values = values;
+    }
+
+    private record Sides(List<Length> lengths, Edges fixed, boolean loose) {
+        static Sides of(List<Length> lengths) {
+            return new Sides(lengths, at(lengths, 0), lengths.stream().anyMatch(Length::relative));
+        }
+
+        Edges in(double space) {
+            return loose ? at(lengths, space) : fixed;
+        }
+
+        private static Edges at(List<Length> lengths, double space) {
+            int side = 0;
+            return new Edges(
+                    lengths.get(side++).within(space, 0),
+                    lengths.get(side++).within(space, 0),
+                    lengths.get(side++).within(space, 0),
+                    lengths.get(side).within(space, 0));
+        }
     }
 
     /** A style with these values, one for each property. */
@@ -72,6 +97,15 @@ public final class Style {
 
     /** The letters the words are written with. */
     public Font font() {
+        Font known = font;
+        if (known == null) {
+            known = letters();
+            font = known;
+        }
+        return known;
+    }
+
+    private Font letters() {
         return new Font(
                 as(Words.class, Property.FONT_FAMILY).text(),
                 length(Property.FONT_SIZE).within(0),
@@ -85,6 +119,15 @@ public final class Style {
 
     /** The height of a line of words. */
     public double lineHeight() {
+        double known = line;
+        if (Double.isNaN(known)) {
+            known = tallness();
+            line = known;
+        }
+        return known;
+    }
+
+    private double tallness() {
         double letters = length(Property.FONT_SIZE).within(0);
         return switch (value(Property.LINE_HEIGHT)) {
             case Amount times -> times.value() * letters;
@@ -95,22 +138,37 @@ public final class Style {
 
     /** The margins, an automatic one counting for nothing. */
     public Edges margin(double space) {
-        return edges(space, MARGIN);
+        return margins().in(space);
     }
 
     /** The space between the border and the content. */
     public Edges padding(double space) {
-        return edges(space, PADDING);
+        return paddings().in(space);
     }
 
     /** The thickness of the border on each side. */
     public Edges border() {
-        return edges(0, BORDER);
+        Edges known = border;
+        if (known == null) {
+            known = sides(BORDER).in(0);
+            border = known;
+        }
+        return known;
     }
 
     /** The border and the padding together. */
     public Edges inset(double space) {
         return padding(space).plus(border());
+    }
+
+    /** Whether the margins or the padding change with the space around. */
+    public boolean stretchy() {
+        return elastic() || margins().loose;
+    }
+
+    /** Whether the padding changes with the space around. */
+    public boolean elastic() {
+        return paddings().loose;
     }
 
     /** How round the corners are for a box of this size. */
@@ -146,10 +204,25 @@ public final class Style {
         return new Style(changed);
     }
 
-    private Edges edges(double space, List<Property> sides) {
-        double[] sizes =
-                sides.stream().mapToDouble(side -> length(side).within(space, 0)).toArray();
-        int side = 0;
-        return new Edges(sizes[side++], sizes[side++], sizes[side++], sizes[side]);
+    private Sides margins() {
+        Sides known = margin;
+        if (known == null) {
+            known = sides(MARGIN);
+            margin = known;
+        }
+        return known;
+    }
+
+    private Sides paddings() {
+        Sides known = padding;
+        if (known == null) {
+            known = sides(PADDING);
+            padding = known;
+        }
+        return known;
+    }
+
+    private Sides sides(List<Property> sides) {
+        return Sides.of(sides.stream().map(this::length).toList());
     }
 }

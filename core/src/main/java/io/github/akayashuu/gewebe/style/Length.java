@@ -67,7 +67,16 @@ public sealed interface Length extends Value {
 
     /** Whether the layout chooses the distance. */
     default boolean automatic() {
-        return equals(Linear.AUTO);
+        return this instanceof Linear linear && Double.isNaN(linear.pixels) && linear.share == 0;
+    }
+
+    /** Whether the distance changes with the space around. */
+    default boolean relative() {
+        return switch (this) {
+            case Linear linear -> linear.share != 0;
+            case Sum sum -> sum.parts.stream().anyMatch(Length::relative);
+            case Extreme extreme -> extreme.choices.stream().anyMatch(Length::relative);
+        };
     }
 
     /** The distance multiplied. */

@@ -25,6 +25,7 @@ final class Flow {
     private final Content content = new Content();
     private double down;
     private double margin;
+    private boolean boxes;
 
     Flow(Layout layout, Style style, Size inner) {
         this.layout = layout;
@@ -37,6 +38,11 @@ final class Flow {
     }
 
     Content lay(Element element) {
+        Lines measured = layout.known(element).measured();
+        if (measured != null && measured.fits(inner.width())) {
+            content.grow(measured.finish(content, inner.width(), 0));
+            return content;
+        }
         Lines lines = lines();
         for (Node node : layout.nodes(element)) {
             if (node instanceof Element child && layout.style(child).leaves()) {
@@ -55,24 +61,32 @@ final class Flow {
         return content;
     }
 
+    boolean holdsBoxes() {
+        return boxes;
+    }
+
     private Lines lines() {
         return new Lines(layout, style, inner.width(), this::atom);
     }
 
     private Fragment atom(Element child, double width) {
-        double fitted = layout.widths().fit(child, width);
-        double wanted = layout.style(child).length(Property.WIDTH).within(width, fitted);
+        boxes = true;
+        double wanted = layout.style(child).length(Property.WIDTH).within(width);
+        if (Double.isNaN(wanted)) {
+            wanted = layout.widths().fit(child, width);
+        }
         double wide = Layout.wideness(layout.style(child), width, wanted);
         return layout.lay(new Layout.Request(child, inner, new Size(wide, Double.NaN)));
     }
 
     private void close(Lines lines) {
-        double tall = lines.finish(content, down);
+        double tall = lines.finish(content, inner.width(), down);
         down += tall;
         margin = tall > 0 ? 0 : margin;
     }
 
     private void block(Element child) {
+        boxes = true;
         Style own = layout.style(child);
         Edges around = own.margin(inner.width());
         Fragment laid = layout.lay(new Layout.Request(child, inner, Size.FREE));
