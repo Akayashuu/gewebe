@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "vitrail-showcase",
+  "version": "0.1.0",
+  "name": "Vitrail showcase",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.vsk.vitrail.showcase.Showcase"] },
+  "depends": { "vitrail": "*", "fabric-api": "*" }
+}

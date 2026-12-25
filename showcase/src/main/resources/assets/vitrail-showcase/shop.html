@@ -1,0 +1,32 @@
+<div id="window">
+  <header>
+    <div class="title"><h2>Défense de la clairière</h2><p>Choisis une tour, puis une dalle.</p></div>
+    <span class="energy" id="energy">240 énergie</span>
+    <button id="close">x</button>
+  </header>
+  <nav>
+    <button class="tab on">Tours</button><button class="tab">Bonus</button><button class="tab">Classement</button>
+    <input id="search" placeholder="Chercher un Pokémon">
+  </nav>
+  <main>
+    <section id="list">
+      <article class="card fire picked"><img src="item:minecraft:blaze_powder"><b>Salamèche</b><p>Brûle un ennemi à la fois.</p><footer><span>70</span><i class="bar"><i style="width: 72%"></i></i></footer></article>
+      <article class="card water"><img src="item:minecraft:heart_of_the_sea"><b>Carapuce</b><p>Ralentit tout un groupe.</p><footer><span>60</span><i class="bar"><i style="width: 45%"></i></i></footer></article>
+      <article class="card grass"><img src="item:minecraft:fern"><b>Bulbizarre</b><p>Empoisonne longtemps.</p><footer><span>60</span><i class="bar"><i style="width: 38%"></i></i></footer></article>
+      <article class="card electric"><img src="item:minecraft:lightning_rod"><b>Pichu</b><p>La foudre rebondit sur trois ennemis.</p><footer><span>75</span><i class="bar"><i style="width: 60%"></i></i></footer></article>
+      <article class="card psychic"><img src="item:minecraft:amethyst_shard"><b>Abra</b><p>Vise très loin.</p><footer><span>80</span><i class="bar"><i style="width: 84%"></i></i></footer></article>
+      <article class="card ice"><img src="item:minecraft:snowball"><b>Évoli</b><p>Trois évolutions possibles.</p><footer><span>50</span><i class="bar"><i style="width: 30%"></i></i></footer></article>
+      <article class="card fight"><img src="item:minecraft:iron_axe"><b>Machoc</b><p>Frappe fort, tout près.</p><footer><span>60</span><i class="bar"><i style="width: 90%"></i></i></footer></article>
+    </section>
+    <aside>
+      <img id="portrait" class="big" src="item:minecraft:blaze_powder">
+      <h3 id="name">Salamèche</h3>
+      <p>Une petite flamme qui ne s'éteint <b>jamais</b>. Évolue en <span class="link">Reptincel</span> pour 110 énergie.</p>
+      <div class="line"><span>Dégâts</span><b>12</b></div>
+      <div class="line"><span>Portée</span><b>5,5</b></div>
+      <div class="line"><span>Cadence</span><b>1,2 / s</b></div>
+      <label><input type="checkbox" id="auto" checked> Évoluer dès que possible</label>
+      <button id="buy">Poser la tour</button>
+    </aside>
+  </main>
+</div>

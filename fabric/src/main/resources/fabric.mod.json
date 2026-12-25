@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "vitrail",
+  "version": "${version}",
+  "name": "Vitrail",
+  "description": "Interfaces written with markup and style sheets, drawn by the game.",
+  "environment": "client",
+  "depends": { "fabricloader": ">=0.16.0", "minecraft": "~1.21.1", "java": ">=21" }
+}
