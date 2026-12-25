@@ -24,6 +24,7 @@ public final class Page implements Stage {
     private final Sources sources;
     private final Nodes nodes;
     private final DomEvents events;
+    private final Watch watch;
     private final Map<String, Call> calls = new HashMap<>();
     private List<Stylesheet> sheets;
     private @Nullable Engine engine;
@@ -41,6 +42,9 @@ public final class Page implements Stage {
         this.seen = root.revision();
         calls.putAll(new TreeCalls(root, nodes).all());
         calls.putAll(new LookCalls(view, nodes).all());
+        calls.putAll(new CanvasCalls(view, nodes).all());
+        this.watch = new Watch(view, nodes);
+        calls.putAll(watch.all());
         calls.putAll(own());
         view.listen(events::hear);
     }
@@ -65,6 +69,10 @@ public final class Page implements Stage {
         if (clock >= wake) {
             wake = NEVER;
             tell("tick", List.of());
+        }
+        List<Json> resized = watch.changes();
+        if (!resized.isEmpty()) {
+            tell("resized", resized);
         }
         redress();
     }

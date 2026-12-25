@@ -29,3 +29,15 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
           fabric/build/libs/*.jar showcase/build/libs/*.jar
           core/build/libs/*.jar script/build/libs/*.jar raster/build/libs/*.jar
+      - name: Publish the libraries on Maven Central
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+          CENTRAL_USER: ${{ secrets.CENTRAL_USER }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+        run: tools/release/central.sh
+      - name: Publish the mod on Modrinth
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          MODRINTH_PROJECT: ${{ vars.MODRINTH_PROJECT }}
+        run: tools/release/modrinth.sh

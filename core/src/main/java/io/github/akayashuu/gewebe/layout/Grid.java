@@ -4,15 +4,12 @@ import io.github.akayashuu.gewebe.dom.Element;
 import io.github.akayashuu.gewebe.geometry.Edges;
 import io.github.akayashuu.gewebe.geometry.Size;
 import io.github.akayashuu.gewebe.style.Keyword;
-import io.github.akayashuu.gewebe.style.Placement;
 import io.github.akayashuu.gewebe.style.Property;
 import io.github.akayashuu.gewebe.style.Style;
 import io.github.akayashuu.gewebe.style.Track;
 import io.github.akayashuu.gewebe.style.Tracks;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 final class Grid {
     private final Layout layout;
@@ -30,16 +27,15 @@ final class Grid {
     }
 
     Content lay(Element element) {
-        List<Track> columns = tracks(Property.GRID_TEMPLATE_COLUMNS, inner.width(), gap);
-        List<Cells.Cell> cells = placed(layout.ordered(element), Math.max(1, columns.size()));
-        List<Track> across = completed(columns, cells, Axis.ACROSS, Track.Sized.AUTO);
+        List<Track> columns = tracks(Axis.ACROSS, inner.width());
+        List<Track> rows = tracks(Axis.DOWN, inner.height());
+        List<Cells.Cell> cells = placed(element, columns.size(), rows.size());
+        List<Track> across = completed(columns, cells, Axis.ACROSS);
         Keyword justify = style.keyword(Property.JUSTIFY_CONTENT);
         Cells.Sizes widths =
                 new Cells(across, cells, Axis.ACROSS, gap)
                         .sizes(inner.width(), widths(), Cells.Rest.of(justify));
-        List<Track> rows = tracks(Property.GRID_TEMPLATE_ROWS, inner.height(), rowGap);
-        Track usual = style.as(Tracks.class, Property.GRID_AUTO_ROWS).all().getFirst();
-        List<Track> down = completed(rows, cells, Axis.DOWN, usual);
+        List<Track> down = completed(rows, cells, Axis.DOWN);
         Keyword align = style.keyword(Property.ALIGN_CONTENT);
         Cells.Sizes heights =
                 new Cells(down, cells, Axis.DOWN, rowGap)
@@ -64,14 +60,10 @@ final class Grid {
     }
 
     double width(Element element, Widths.Fit fit) {
-        List<Track> columns = tracks(Property.GRID_TEMPLATE_COLUMNS, Double.NaN, gap);
-        List<Cells.Cell> cells = placed(layout.ordered(element), Math.max(1, columns.size()));
-        Cells across =
-                new Cells(
-                        completed(columns, cells, Axis.ACROSS, Track.Sized.AUTO),
-                        cells,
-                        Axis.ACROSS,
-                        gap);
+        List<Track> columns = tracks(Axis.ACROSS, Double.NaN);
+        int rows = tracks(Axis.DOWN, Double.NaN).size();
+        List<Cells.Cell> cells = placed(element, columns.size(), rows);
+        Cells across = new Cells(completed(columns, cells, Axis.ACROSS), cells, Axis.ACROSS, gap);
         return across.sizes(Double.NaN, needs(layout, fit), Cells.Rest.LEAVE).total();
     }
 
@@ -101,113 +93,30 @@ final class Grid {
                 : Spread.of(wanted, space - sizes.total(), sizes.count());
     }
 
-    private List<Track> tracks(Property property, double space, double between) {
-        Tracks written = style.as(Tracks.class, property);
-        if (written.repeat() == Tracks.Repeat.ONCE || Double.isNaN(space)) {
-            return written.all();
-        }
-        double once = 0;
-        for (Track track : written.all()) {
-            once += Math.max(1, track.least(space)) + between;
-        }
-        int times = (int) Math.max(1, Math.floor((space + between) / once));
-        List<Track> all = new ArrayList<>();
-        for (int time = 0; time < times; time++) {
-            all.addAll(written.all());
-        }
-        return all;
+    private List<Track> tracks(Axis axis, double space) {
+        Tracks written = style.as(Tracks.class, templates(axis));
+        return written.filling(space, axis == Axis.ACROSS ? gap : rowGap);
     }
 
-    private List<Track> completed(
-            List<Track> written, List<Cells.Cell> cells, Axis axis, Track usual) {
+    private static Property templates(Axis axis) {
+        return axis.property(Property.GRID_TEMPLATE_COLUMNS, Property.GRID_TEMPLATE_ROWS);
+    }
+
+    private List<Track> completed(List<Track> written, List<Cells.Cell> cells, Axis axis) {
         int needed = Cells.reach(cells, axis);
+        Property property = axis.property(Property.GRID_AUTO_COLUMNS, Property.GRID_AUTO_ROWS);
+        List<Track> usual = style.as(Tracks.class, property).all();
         List<Track> all = new ArrayList<>(written);
         while (all.size() < needed) {
-            all.add(usual);
+            all.add(usual.get((all.size() - written.size()) % usual.size()));
         }
-        boolean fits =
-                axis == Axis.ACROSS
-                        && style.as(Tracks.class, Property.GRID_TEMPLATE_COLUMNS).repeat()
-                                == Tracks.Repeat.FIT;
+        Tracks.Again again = style.as(Tracks.class, templates(axis)).again();
+        boolean fits = axis == Axis.ACROSS && again.repeat() == Tracks.Repeat.FIT;
         return fits ? all.subList(0, Math.max(1, Math.min(all.size(), needed))) : all;
     }
 
-    private record Spot(int row, int column) {}
-
-    private List<Cells.Cell> placed(List<Element> items, int columns) {
-        List<Cells.Cell> cells = new ArrayList<>();
-        Set<Spot> taken = new HashSet<>();
-        Spot cursor = new Spot(0, 0);
-        for (Element item : items) {
-            Placement across = layout.style(item).as(Placement.class, Property.GRID_COLUMN);
-            Placement down = layout.style(item).as(Placement.class, Property.GRID_ROW);
-            Cells.Span column = span(across, columns);
-            Cells.Span row = span(down, 1);
-            Spot spot =
-                    across.line() != 0 && down.line() != 0
-                            ? new Spot(row.start(), column.start())
-                            : free(taken, cursor, new Wanted(across, down, column, row, columns));
-            Cells.Cell cell =
-                    new Cells.Cell(
-                            item,
-                            new Cells.Span(spot.column, column.count()),
-                            new Cells.Span(spot.row, row.count()));
-            cells.add(cell);
-            take(taken, cell);
-            cursor = across.line() == 0 && down.line() == 0 ? spot : cursor;
-        }
-        return cells;
-    }
-
-    private static Cells.Span span(Placement placement, int tracks) {
-        int count = placement.span() < 0 ? tracks : placement.span();
-        int start = placement.line() < 0 ? tracks + placement.line() : placement.line() - 1;
-        int from = Math.max(0, start);
-        boolean toEnd = placement.span() < 0;
-        return new Cells.Span(from, toEnd ? Math.max(1, tracks - from) : count);
-    }
-
-    private record Wanted(
-            Placement across, Placement down, Cells.Span column, Cells.Span row, int columns) {
-        boolean allows(Spot spot) {
-            boolean fits = spot.column == 0 || spot.column + column.count() <= columns;
-            return fits
-                    && (across.line() == 0 || spot.column == column.start())
-                    && (down.line() == 0 || spot.row == row.start());
-        }
-    }
-
-    private static Spot free(Set<Spot> taken, Spot cursor, Wanted wanted) {
-        boolean anywhere = wanted.across.line() == 0 && wanted.down.line() == 0;
-        int row = wanted.down.line() == 0 ? cursor.row : wanted.row.start();
-        Spot spot = new Spot(row, anywhere ? cursor.column : 0);
-        int columns = Math.max(wanted.columns, wanted.column.end());
-        boolean stuck = false;
-        while (!stuck && !(wanted.allows(spot) && open(taken, spot, wanted))) {
-            boolean past = spot.column + 1 >= columns;
-            stuck = past && wanted.down.line() != 0;
-            spot = past ? new Spot(spot.row + 1, 0) : new Spot(spot.row, spot.column + 1);
-        }
-        return stuck ? new Spot(row, columns) : spot;
-    }
-
-    private static boolean open(Set<Spot> taken, Spot spot, Wanted wanted) {
-        for (int row = 0; row < wanted.row.count(); row++) {
-            for (int column = 0; column < wanted.column.count(); column++) {
-                if (taken.contains(new Spot(spot.row + row, spot.column + column))) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
-    private static void take(Set<Spot> taken, Cells.Cell cell) {
-        for (int row = cell.down().start(); row < cell.down().end(); row++) {
-            for (int column = cell.across().start(); column < cell.across().end(); column++) {
-                taken.add(new Spot(row, column));
-            }
-        }
+    private List<Cells.Cell> placed(Element element, int columns, int rows) {
+        return new Placing(layout, style, columns, rows).placed(layout.ordered(element));
     }
 
     private Fragment fitted(Element element, Size space) {
@@ -217,7 +126,7 @@ final class Grid {
         boolean fills =
                 !layout.solid(element)
                         && Layout.stretches(own, own.length(Property.HEIGHT), alignment);
-        double tall = Layout.tallness(own, space, space.height() - margin.vertical());
+        double tall = Extents.tallness(own, space, space.height() - margin.vertical());
         Fragment laid = lay(element, space, fills ? tall : Double.NaN);
         double freeAcross = space.width() - laid.box().width() - margin.horizontal();
         double freeDown = space.height() - laid.box().height() - margin.vertical();
@@ -241,11 +150,11 @@ final class Grid {
                 !layout.solid(element)
                         && Layout.stretches(own, own.length(Property.WIDTH), justify);
         double free = space.width() - own.margin(space.width()).horizontal();
-        double wide = own.length(Property.WIDTH).within(space.width());
+        double wide = Extents.wide(own, space.width());
         if (Double.isNaN(wide)) {
             wide = fills ? free : layout.widths().fit(element, space.width());
         }
-        Size fixed = new Size(Layout.wideness(own, space.width(), wide), height);
+        Size fixed = new Size(Extents.wideness(own, space.width(), wide), height);
         return layout.lay(new Layout.Request(element, space, fixed));
     }
 }

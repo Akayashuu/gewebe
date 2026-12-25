@@ -45,6 +45,23 @@ public record Matrix(double xx, double xy, double yx, double yy, double x, doubl
         return move(centerX, centerY).around(this).around(move(-centerX, -centerY));
     }
 
+    /** The transformation part of the way to another one. */
+    public Matrix mixed(Matrix other, double progress) {
+        double left = 1 - progress;
+        return new Matrix(
+                xx * left + other.xx * progress,
+                xy * left + other.xy * progress,
+                yx * left + other.yx * progress,
+                yy * left + other.yy * progress,
+                x * left + other.x * progress,
+                y * left + other.y * progress);
+    }
+
+    /** How much larger surfaces get, below zero when mirrored. */
+    public double surface() {
+        return xx * yy - xy * yx;
+    }
+
     /** Where the point goes. */
     public Point apply(Point point) {
         return new Point(xx * point.x() + yx * point.y() + x, xy * point.x() + yy * point.y() + y);
@@ -52,7 +69,7 @@ public record Matrix(double xx, double xy, double yx, double yy, double x, doubl
 
     /** The point that goes there, or a point nowhere when everything is flattened. */
     public Point undo(Point point) {
-        double surface = xx * yy - xy * yx;
+        double surface = surface();
         double right = point.x() - x;
         double down = point.y() - y;
         return new Point((right * yy - down * yx) / surface, (down * xx - right * xy) / surface);

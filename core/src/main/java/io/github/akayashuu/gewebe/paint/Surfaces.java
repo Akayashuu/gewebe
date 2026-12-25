@@ -1,31 +1,33 @@
 package io.github.akayashuu.gewebe.paint;
 
 import io.github.akayashuu.gewebe.geometry.Box;
+import io.github.akayashuu.gewebe.geometry.Edges;
 import io.github.akayashuu.gewebe.geometry.Size;
 import io.github.akayashuu.gewebe.layout.Measures;
 import io.github.akayashuu.gewebe.style.Colour;
-import io.github.akayashuu.gewebe.style.Gradient;
 import io.github.akayashuu.gewebe.style.Keyword;
-import io.github.akayashuu.gewebe.style.Picture;
 import io.github.akayashuu.gewebe.style.Property;
 import io.github.akayashuu.gewebe.style.Shadows;
 import io.github.akayashuu.gewebe.style.Style;
-import io.github.akayashuu.gewebe.style.Value;
+import java.util.List;
 
 final class Surfaces {
-    private static final int MOST_TILES = 64;
-
     private final Canvas canvas;
     private final Measures measures;
+    private final Plates plates;
+    private final Tiles tiles;
+    private final Edging edging;
 
     Surfaces(Canvas canvas, Measures measures) {
         this.canvas = canvas;
         this.measures = measures;
+        this.plates = new Plates(canvas, measures);
+        this.tiles = new Tiles(canvas, measures);
+        this.edging = new Edging(canvas);
     }
 
     static boolean spills(Style style) {
-        return !style.as(Shadows.class, Property.BOX_SHADOW).all().isEmpty()
-                || style.length(Property.OUTLINE_WIDTH).within(0, 0) > 0;
+        return !style.as(Shadows.class, Property.BOX_SHADOW).all().isEmpty() || style.outline() > 0;
     }
 
     void draw(Style style, Box box) {
@@ -39,22 +41,19 @@ final class Surfaces {
         if (!colour.invisible()) {
             canvas.fill(outline, colour);
         }
-        Value image = style.value(Property.BACKGROUND_IMAGE);
-        if (image instanceof Gradient gradient) {
-            canvas.fill(outline, gradient);
-        } else if (image instanceof Picture picture) {
-            background(picture.source(), style, box);
-        }
-        Stroke stroke = new Stroke(style.border(), colours(style));
-        if (!stroke.invisible()) {
-            canvas.border(outline, stroke);
-        }
+        tiles.draw(style, outline);
+        edging.draw(outline, sides(style));
         outline(style, outline);
     }
 
-    void fitted(String source, Box box, Keyword fit) {
+    void fitted(String source, Outline shape, Keyword fit) {
+        Box box = shape.box();
         if (fit == Keyword.FILL) {
-            canvas.picture(source, box);
+            if (shape.corners().square()) {
+                plates.picture(source, box);
+            } else {
+                clipped(source, shape, box);
+            }
             return;
         }
         Size natural = measures.picture(source);
@@ -74,54 +73,44 @@ final class Surfaces {
                         box.y() + (box.height() - height) / 2,
                         width,
                         height);
-        clipped(source, box, placed);
+        clipped(source, shape, placed);
     }
 
-    private void clipped(String source, Box box, Box placed) {
-        canvas.clip(box);
-        canvas.picture(source, placed);
+    private void clipped(String source, Outline shape, Box placed) {
+        canvas.clip(shape);
+        plates.picture(source, placed);
         canvas.release();
-    }
-
-    private void background(String source, Style style, Box box) {
-        Keyword size = style.keyword(Property.BACKGROUND_SIZE);
-        if (size != Keyword.AUTO) {
-            fitted(source, box, size);
-            return;
-        }
-        Keyword repeat = style.keyword(Property.BACKGROUND_REPEAT);
-        Size natural = measures.picture(source);
-        boolean across = repeat == Keyword.REPEAT || repeat == Keyword.REPEAT_X;
-        boolean down = repeat == Keyword.REPEAT || repeat == Keyword.REPEAT_Y;
-        int columns = across ? tiles(box.width(), natural.width()) : 1;
-        int rows = down ? tiles(box.height(), natural.height()) : 1;
-        canvas.clip(box);
-        for (int tile = 0; tile < columns * rows; tile++) {
-            double x = box.x() + tile % columns * natural.width();
-            double y = box.y() + Math.floorDiv(tile, columns) * natural.height();
-            canvas.picture(source, new Box(x, y, natural.width(), natural.height()));
-        }
-        canvas.release();
-    }
-
-    private static int tiles(double space, double size) {
-        return Math.clamp((int) Math.ceil(space / Math.max(1, size)), 1, MOST_TILES);
     }
 
     private void outline(Style style, Outline outline) {
-        double width = style.length(Property.OUTLINE_WIDTH).within(0, 0);
+        double width = style.outline();
         Colour colour = style.colour(Property.OUTLINE_COLOR);
         if (width > 0 && !colour.invisible()) {
             double away = width + style.length(Property.OUTLINE_OFFSET).within(0, 0);
-            canvas.border(outline.grown(away), Stroke.even(width, colour));
+            Edging.Side side =
+                    new Edging.Side(width, colour, style.keyword(Property.OUTLINE_STYLE));
+            edging.draw(outline.grown(away), List.of(side, side, side, side));
         }
     }
 
-    private static Stroke.Sides colours(Style style) {
-        return new Stroke.Sides(
-                style.colour(Property.BORDER_TOP_COLOR),
-                style.colour(Property.BORDER_RIGHT_COLOR),
-                style.colour(Property.BORDER_BOTTOM_COLOR),
-                style.colour(Property.BORDER_LEFT_COLOR));
+    private static List<Edging.Side> sides(Style style) {
+        Edges widths = style.border();
+        return List.of(
+                side(style, widths.top(), Property.BORDER_TOP_COLOR, Property.BORDER_TOP_STYLE),
+                side(
+                        style,
+                        widths.right(),
+                        Property.BORDER_RIGHT_COLOR,
+                        Property.BORDER_RIGHT_STYLE),
+                side(
+                        style,
+                        widths.bottom(),
+                        Property.BORDER_BOTTOM_COLOR,
+                        Property.BORDER_BOTTOM_STYLE),
+                side(style, widths.left(), Property.BORDER_LEFT_COLOR, Property.BORDER_LEFT_STYLE));
+    }
+
+    private static Edging.Side side(Style style, double width, Property colour, Property line) {
+        return new Edging.Side(width, style.colour(colour), style.keyword(line));
     }
 }

@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit;
 final class Engine implements AutoCloseable {
     private static final Duration START = Duration.ofSeconds(10);
     private static final Duration LEAVE = Duration.ofSeconds(1);
-    private static final List<String> SOURCES = List.of("host.mjs", "dom.js");
+    private static final List<String> SOURCES = List.of("host.mjs", "dom.js", "canvas.js");
     private static final String DONE = "done";
 
     private final Process process;

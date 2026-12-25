@@ -20,16 +20,18 @@ final class Pointer {
     private final Focus focus;
     private final Actions actions;
     private final Editor editor;
+    private final Grip grip;
     private List<Element> hovered = List.of();
     private List<Element> pressed = List.of();
     private Optional<Element> clicked = Optional.empty();
     private double since;
 
-    Pointer(Scene scene, Focus focus, Actions actions, Editor editor) {
+    Pointer(Scene scene, Hands hands) {
         this.scene = scene;
-        this.focus = focus;
-        this.actions = actions;
-        this.editor = editor;
+        this.focus = hands.focus();
+        this.actions = hands.actions();
+        this.editor = hands.editor();
+        this.grip = hands.grip();
     }
 
     void wait(double milliseconds) {
@@ -63,6 +65,7 @@ final class Pointer {
             Element held = pressed.getFirst();
             scene.tell(Signal.DRAG, held, Event.Tool.NONE);
             drag(held, Selection.Hold.KEEP);
+            grip.drag();
         }
     }
 
@@ -89,7 +92,9 @@ final class Pointer {
                     under.stream().filter(one -> new Control(one).focusable()).findFirst();
             field.ifPresentOrElse(one -> focus.go(one, Focus.Way.POINTER), focus::leave);
             boolean keeps = tool.press().holds(Modifier.SHIFT);
-            drag(target, keeps ? Selection.Hold.KEEP : Selection.Hold.DROP);
+            Selection.Hold hold = keeps ? Selection.Hold.KEEP : Selection.Hold.DROP;
+            drag(target, hold);
+            grip.press(target, hold);
         }
         scene.tell(Signal.DRAG, target, tool);
     }
@@ -104,6 +109,7 @@ final class Pointer {
         }
         List<Element> held = pressed;
         pressed = List.of();
+        grip.release();
         held.forEach(element -> element.leave(State.ACTIVE));
         held.stream().filter(under::contains).findFirst().ifPresent(one -> click(one, tool));
         held.stream()
@@ -163,6 +169,8 @@ final class Pointer {
                 to++;
             }
             editor.select(target, new Selection(from, to));
+        } else if (!target.role().interactive()) {
+            grip.word();
         }
     }
 

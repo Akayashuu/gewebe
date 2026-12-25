@@ -13,13 +13,15 @@ final class Keyboard {
     private final Focus focus;
     private final Actions actions;
     private final Editor editor;
+    private final Grip grip;
     private boolean muted;
 
-    Keyboard(Scene scene, Focus focus, Actions actions, Editor editor) {
+    Keyboard(Scene scene, Hands hands) {
         this.scene = scene;
-        this.focus = focus;
-        this.actions = actions;
-        this.editor = editor;
+        this.focus = hands.focus();
+        this.actions = hands.actions();
+        this.editor = hands.editor();
+        this.grip = hands.grip();
     }
 
     boolean type(String typed) {
@@ -44,6 +46,10 @@ final class Keyboard {
             return true;
         }
         Optional<Element> focused = focus.element();
+        boolean writes = focused.filter(one -> one.role().typed()).isPresent();
+        if (!writes && press.holds(Modifier.CONTROL) && press.key() == Key.OTHER) {
+            return grip.shortcut(press.word());
+        }
         return focused.isPresent() && press(focused.orElseThrow(), press);
     }
 

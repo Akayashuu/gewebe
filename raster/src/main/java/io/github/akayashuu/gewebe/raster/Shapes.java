@@ -104,12 +104,32 @@ final class Shapes {
         path.curveTo(first.x(), first.y(), second.x(), second.y(), to.x(), to.y());
     }
 
-    static Outline within(Outline outline, Edges widths) {
-        double thinnest =
-                Math.min(
-                        Math.min(widths.top(), widths.bottom()),
-                        Math.min(widths.left(), widths.right()));
-        return new Outline(outline.box().within(widths), outline.corners().grown(-thinnest));
+    static List<Box> rounded(Outline outline) {
+        Box box = outline.box();
+        Corners round = outline.corners();
+        double right = box.right();
+        double bottom = box.bottom();
+        return List.of(
+                square(box.x(), box.y(), round.topLeft()),
+                square(right - round.topRight(), box.y(), round.topRight()),
+                square(
+                        right - round.bottomRight(),
+                        bottom - round.bottomRight(),
+                        round.bottomRight()),
+                square(box.x(), bottom - round.bottomLeft(), round.bottomLeft()));
+    }
+
+    private static Box square(double x, double y, double side) {
+        return new Box(x, y, side, side);
+    }
+
+    static Shape ribbon(List<Point> above, List<Point> below) {
+        Path2D path = new Path2D.Double();
+        path.moveTo(above.getFirst().x(), above.getFirst().y());
+        above.forEach(point -> path.lineTo(point.x(), point.y()));
+        below.reversed().forEach(point -> path.lineTo(point.x(), point.y()));
+        path.closePath();
+        return path;
     }
 
     static Outline above(Outline outline, double end) {
@@ -156,7 +176,7 @@ final class Shapes {
             return cut;
         }
         Area shape = new Area(cut);
-        shape.intersect(new Area(ring(outline, within(outline, stroke.widths()))));
+        shape.intersect(new Area(ring(outline, outline.within(stroke.widths()))));
         return shape;
     }
 

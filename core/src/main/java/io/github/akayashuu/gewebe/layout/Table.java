@@ -18,6 +18,7 @@ final class Table {
     private static final Pattern COUNT = Pattern.compile("[1-9]\\d?");
 
     private final Layout layout;
+    private final Style style;
     private final Size inner;
     private final boolean shared;
     private final double gap;
@@ -26,6 +27,7 @@ final class Table {
 
     Table(Layout layout, Style style, Size inner) {
         this.layout = layout;
+        this.style = style;
         this.inner = inner;
         this.shared = Collapse.wanted(style);
         this.gap = shared ? 0 : style.length(Property.COLUMN_GAP).within(0, 0);
@@ -36,23 +38,23 @@ final class Table {
         List<Element> rows = rows(table);
         List<Cells.Cell> cells = dressed(table, rows);
         double top = captions(table);
+        double before = rows.isEmpty() ? 0 : gap;
+        double above = top + (rows.isEmpty() ? 0 : rowGap);
+        double space = inner.height() - above - rowGap;
         Cells.Sizes widths =
-                columns(cells)
-                        .sizes(
-                                inner.width(),
-                                Grid.needs(layout, Widths.Fit.WIDE),
-                                Cells.Rest.STRETCH);
+                new Columns(layout, style, cells, gap).sizes(inner.width() - 2 * before);
         Cells.Needs tall = Cells.Needs.same(cell -> height(cell, widths));
         Cells.Sizes heights =
                 new Cells(Cells.automatic(rows.size()), cells, Axis.DOWN, rowGap)
-                        .sizes(inner.height() - top, tall, Cells.Rest.STRETCH);
+                        .sizes(space, tall, Cells.Rest.LEAVE)
+                        .shared(space, new boolean[rows.size()]);
         Map<Element, List<Fragment>> groups = new LinkedHashMap<>();
         Laid laid = new Laid(byRow(cells, rows.size()), widths, heights);
         for (int at = 0; at < rows.size(); at++) {
             Box box =
                     new Box(
-                            0,
-                            top + heights.before(at),
+                            before,
+                            above + heights.before(at),
                             widths.total(),
                             heights.of(new Cells.Span(at, 1)));
             Fragment row = row(rows.get(at), at, box, laid);
@@ -61,22 +63,15 @@ final class Table {
         }
         boolean covers = cells.stream().anyMatch(cell -> cell.down().count() > 1);
         groups.forEach((parent, inside) -> put(table, parent, covers ? inside.reversed() : inside));
-        content.grow(top + heights.total());
+        content.grow(above + heights.total() + (rows.isEmpty() ? 0 : rowGap));
         return content;
     }
 
     double width(Element table, Widths.Fit fit) {
-        return columns(dressed(table, rows(table)))
-                .sizes(Double.NaN, Grid.needs(layout, fit), Cells.Rest.LEAVE)
-                .total();
+        return new Columns(layout, style, dressed(table, rows(table)), gap).width(fit) + 2 * gap;
     }
 
     private record Laid(List<List<Cells.Cell>> rows, Cells.Sizes widths, Cells.Sizes heights) {}
-
-    private Cells columns(List<Cells.Cell> cells) {
-        int count = Cells.reach(cells, Axis.ACROSS);
-        return new Cells(Cells.automatic(count), cells, Axis.ACROSS, gap);
-    }
 
     private void put(Element table, Element parent, List<Fragment> rows) {
         if (parent == table) {

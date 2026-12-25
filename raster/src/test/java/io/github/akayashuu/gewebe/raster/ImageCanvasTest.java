@@ -110,8 +110,8 @@ final class ImageCanvasTest {
 
     @Test
     void clipsEndInsideEachOther() {
-        canvas.clip(new Box(0, 0, 10, 10));
-        canvas.clip(new Box(5, 0, 10, 10));
+        canvas.clip(Outline.square(new Box(0, 0, 10, 10)));
+        canvas.clip(Outline.square(new Box(5, 0, 10, 10)));
         canvas.release();
         canvas.fill(Outline.square(new Box(0, 0, 20, 10)), RED);
         canvas.release();

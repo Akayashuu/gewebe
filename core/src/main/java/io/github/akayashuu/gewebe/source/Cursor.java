@@ -48,6 +48,11 @@ public final class Cursor {
         return there < text.length() ? text.substring(there, there + 1) : "";
     }
 
+    /** Goes back to where a mark was left. */
+    public void back(Cursor mark) {
+        at = mark.at;
+    }
+
     /** Moves past the word if the text continues with it. */
     public boolean take(String word) {
         if (!sees(word)) {

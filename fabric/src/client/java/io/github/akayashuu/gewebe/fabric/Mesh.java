@@ -45,6 +45,15 @@ final class Mesh {
         }
     }
 
+    void ribbon(List<Point> above, List<Point> below, Ink over, Ink under) {
+        for (int at = 0; at + 1 < above.size(); at++) {
+            corner(above.get(at), over.at(above.get(at)));
+            corner(above.get(at + 1), over.at(above.get(at + 1)));
+            corner(below.get(at + 1), under.at(below.get(at + 1)));
+            corner(below.get(at), under.at(below.get(at)));
+        }
+    }
+
     private void corner(Point point, Colour colour) {
         vertices.vertex(place, (float) point.x(), (float) point.y(), depth).color(colour.packed());
     }

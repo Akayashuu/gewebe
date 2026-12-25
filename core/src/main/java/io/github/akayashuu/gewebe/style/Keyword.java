@@ -59,6 +59,20 @@ public enum Keyword implements Value {
     NOWRAP,
     /** On as many lines as needed. */
     WRAP,
+    /** Right where the line stops. */
+    BUTT,
+    /** Round. */
+    ROUND,
+    /** Square. */
+    SQUARE,
+    /** With a sharp corner. */
+    MITER,
+    /** With a cut corner. */
+    BEVEL,
+    /** Everything the line goes around. */
+    NONZERO,
+    /** Every other part. */
+    EVENODD,
     /** At the start. */
     START,
     /** In the middle. */
@@ -81,6 +95,8 @@ public enum Keyword implements Value {
     SPACE_EVENLY,
     /** As the layout or the parent decides. */
     AUTO,
+    /** Everything at once. */
+    ALL,
     /** Shown even outside the box. */
     VISIBLE,
     /** Not shown, or cut at the edge of the box. */
@@ -168,7 +184,29 @@ public enum Keyword implements Value {
     /** Time passes. */
     RUNNING,
     /** Time stands still. */
-    PAUSED;
+    PAUSED,
+    /** Counting the content only. */
+    CONTENT_BOX,
+    /** Counting the padding and the border. */
+    BORDER_BOX,
+    /** Small strokes. */
+    DASHED,
+    /** Small dots. */
+    DOTTED,
+    /** Two plain lines. */
+    DOUBLE,
+    /** Dug in the page. */
+    GROOVE,
+    /** Out of the page. */
+    RIDGE,
+    /** With the box dug in the page. */
+    INSET,
+    /** With the box out of the page. */
+    OUTSET,
+    /** Row by row, filling the holes. */
+    ROW_DENSE,
+    /** Column by column, filling the holes. */
+    COLUMN_DENSE;
 
     private static final Map<String, Keyword> NAMES = names();
 

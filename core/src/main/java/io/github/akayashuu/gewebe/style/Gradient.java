@@ -1,10 +1,12 @@
 package io.github.akayashuu.gewebe.style;
 
-import java.util.ArrayList;
+import io.github.akayashuu.gewebe.geometry.Size;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /** Colours blending along a line or from a centre, 180 degrees going from top to bottom. */
-public record Gradient(Shape shape, double degrees, List<Stop> stops) implements Paint {
+public record Gradient(Shape shape, double degrees, List<Stop> stops, @Nullable Reach reach)
+        implements Paint {
     /** How the colours spread. */
     public enum Shape {
         /** Along a line. */
@@ -15,6 +17,14 @@ public record Gradient(Shape shape, double degrees, List<Stop> stops) implements
 
     /** A colour and where it stands, from 0 to 1. */
     public record Stop(Colour colour, double at) {}
+
+    /** The centre of a round gradient from the corner of the box, and how far it goes. */
+    public record Reach(double x, double y, double across, double down) {}
+
+    /** Colours that spread over the whole box. */
+    public Gradient(Shape shape, double degrees, List<Stop> stops) {
+        this(shape, degrees, stops, null);
+    }
 
     /** Copies the stops. */
     public Gradient {
@@ -35,22 +45,15 @@ public record Gradient(Shape shape, double degrees, List<Stop> stops) implements
         return before.colour;
     }
 
-    @Override
-    public Value toward(Value goal, double progress) {
-        if (!(goal instanceof Gradient other)
-                || other.shape != shape
-                || other.stops.size() != stops.size()) {
-            return progress < Easing.HALFWAY ? this : goal;
-        }
-        List<Stop> between = new ArrayList<>(stops.size());
-        for (int index = 0; index < stops.size(); index++) {
-            Stop from = stops.get(index);
-            Stop to = other.stops.get(index);
-            between.add(
-                    new Stop(
-                            from.colour.mixed(to.colour, progress),
-                            from.at + (to.at - from.at) * progress));
-        }
-        return new Gradient(shape, degrees + (other.degrees - degrees) * progress, between);
+    /** Where the colours of a round gradient start and end, in a box of this size. */
+    public Reach reach(Size size) {
+        Reach written = reach;
+        return written != null
+                ? written
+                : new Reach(
+                        size.width() / 2,
+                        size.height() / 2,
+                        size.width() / Math.sqrt(2),
+                        size.height() / Math.sqrt(2));
     }
 }

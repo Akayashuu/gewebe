@@ -22,11 +22,16 @@ Nothing is fetched from npm. Put the libraries you use next to the page.
 - Time: `setTimeout`, `setInterval`, `requestAnimationFrame`, `performance.now`, promises and `async`.
 - Places: `getBoundingClientRect`, `offsetWidth`, `scrollTop`, `scrollIntoView`, `getComputedStyle`, `matchMedia`.
 - Fields: `value`, `checked`, `disabled`, `selectionStart`, `FormData`, `submit` events, `dialog.showModal`.
+- Drawing: `<canvas>` with a `2d` context: paths and `Path2D`, transforms, gradients, patterns, clips, dashes, `drawImage`, text, composite modes, `getImageData` and `putImageData`. `new Image()` with its `load` event.
+- Observers: `MutationObserver` and `ResizeObserver`.
+- Selection: `getSelection()`, as text.
 - The rest: `localStorage`, `sessionStorage`, `structuredClone`, `URL`, `TextEncoder`, `crypto`, `console`, and `fetch` for the files of the page.
 
 ## What is not
 
-- `<canvas>`, SVG, media, `WebSocket`, `Worker`, `MutationObserver`, `ResizeObserver`, `IntersectionObserver`.
+- Media, `WebSocket`, `Worker`, `IntersectionObserver`, WebGL.
+- Shadows, `filter`, `toDataURL` and `toBlob` on a canvas. Its words are drawn by the font of the program: they are not cut by `clip()`, `strokeText` fills them, and `getImageData` does not see them.
+- Ranges: `getSelection()` gives the words, not the nodes.
 - `import()` while the page runs, and `<script>` elements added by a script.
 - `form.reset()`.
 - `childNodes` and `children` are arrays taken when you ask, they do not follow later changes.

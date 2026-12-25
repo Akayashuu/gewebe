@@ -46,6 +46,14 @@ public record Transform(List<Step> steps) implements Value {
                 return new Lean(0, 0);
             }
         }
+
+        /** Changes everything at once. */
+        record Whole(Matrix matrix) implements Step {
+            @Override
+            public Step still() {
+                return new Whole(Matrix.NONE);
+            }
+        }
     }
 
     /** Copies the steps. */
@@ -67,6 +75,7 @@ public record Transform(List<Step> steps) implements Value {
                                 case Step.Turn turn -> Matrix.turn(turn.degrees);
                                 case Step.Grow grow -> Matrix.grow(grow.across, grow.down);
                                 case Step.Lean lean -> Matrix.lean(lean.across, lean.down);
+                                case Step.Whole whole -> whole.matrix;
                             });
         }
         return all;
@@ -102,6 +111,8 @@ public record Transform(List<Step> steps) implements Value {
                     new Step.Lean(
                             mixed(one.across, two.across, progress),
                             mixed(one.down, two.down, progress));
+            case Step.Whole one when to instanceof Step.Whole two ->
+                    new Step.Whole(one.matrix.mixed(two.matrix, progress));
             default -> progress < Easing.HALFWAY ? from : to;
         };
     }

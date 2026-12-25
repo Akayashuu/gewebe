@@ -4,10 +4,14 @@ import io.github.akayashuu.gewebe.geometry.Size;
 import io.github.akayashuu.gewebe.layout.Measures;
 import io.github.akayashuu.gewebe.style.Font;
 import io.github.akayashuu.gewebe.style.Gradient;
+import io.github.akayashuu.gewebe.svg.Album;
+import io.github.akayashuu.gewebe.svg.Svg;
+import io.github.akayashuu.gewebe.vector.Sprite;
 import java.awt.RenderingHints;
 import java.awt.font.FontRenderContext;
 import java.awt.image.BufferedImage;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
@@ -29,12 +33,19 @@ public final class Letters implements Measures {
     private final Map<Gradient, int[]> blends = new ConcurrentHashMap<>();
     private final java.awt.Font family;
     private final Function<String, BufferedImage> pictures;
+    private final Album album;
     private volatile @Nullable Face last;
 
     /** Letters of this font, and images found by the name the page gives them. */
     public Letters(java.awt.Font family, Function<String, BufferedImage> pictures) {
+        this(family, pictures, new Album(name -> Optional.empty()));
+    }
+
+    /** Letters of this font, images found by name, and the drawings of an album. */
+    public Letters(java.awt.Font family, Function<String, BufferedImage> pictures, Album album) {
         this.family = family;
         this.pictures = pictures;
+        this.album = album;
     }
 
     @Override
@@ -53,8 +64,26 @@ public final class Letters implements Measures {
 
     @Override
     public Size picture(String source) {
+        Optional<Svg> drawing = drawing(source);
+        if (drawing.isPresent()) {
+            return drawing.orElseThrow().size();
+        }
         BufferedImage picture = pictures.apply(source);
         return new Size(picture.getWidth(), picture.getHeight());
+    }
+
+    @Override
+    public Optional<Svg> drawing(String source) {
+        return album.find(source);
+    }
+
+    @Override
+    public Optional<Sprite> sprite(String source) {
+        BufferedImage image = pictures.apply(source);
+        Sprite sprite = new Sprite(image.getWidth(), image.getHeight());
+        int wide = image.getWidth();
+        image.getRGB(0, 0, wide, image.getHeight(), sprite.pixels(), 0, wide);
+        return Optional.of(sprite);
     }
 
     BufferedImage image(String source) {

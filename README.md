@@ -6,7 +6,7 @@
 
 Gewebe is a Java library that lays out HTML and CSS, runs the JavaScript or TypeScript of the page, and draws the result on any canvas you give it. There is no Chromium, no WebView and no hidden browser window.
 
-Use it for the interface of a game or a tool, or to turn pages into images. Images work out of the box, and so does Minecraft through a mod. Anything else needs a `Canvas` of eleven methods.
+Use it for the interface of a game or a tool, or to turn pages into images. Images work out of the box, and so does Minecraft through a mod. Anything else needs a `Canvas` of fourteen methods.
 
 *Gewebe* is German for a woven cloth, and there is a web inside.
 
@@ -122,19 +122,37 @@ The [Minecraft guide](docs/minecraft.md) covers images, items, translations, sou
 
 | | |
 |---|---|
-| Layout | Block, inline, `flex`, `grid`, tables, lists, `absolute`, `fixed`, `sticky`, scrolling both ways |
-| Style | Cascade and specificity, variables, `calc()`, `@media`, `:hover`, `:has()`, `:nth-child()`, `::before`, gradients, shadows, `transform`, transitions, `@keyframes` |
-| Controls | Text fields, text areas, check boxes, radio buttons, ranges, selects, forms, `details`, `dialog`, copy and paste, the Tab key |
-| Scripts | JavaScript, TypeScript and JSX, modules, the DOM, events with bubbling, timers, promises, `requestAnimationFrame`, `localStorage`, `fetch` on the files of the page. Preact runs unmodified |
+| Layout | Block, inline, `flex`, `grid` with named areas, tables, lists, `absolute`, `fixed`, `sticky`, scrolling both ways |
+| Style | Cascade and specificity, variables, `calc()`, `@media`, `:hover`, `:has()`, `:nth-child()`, `::before`, layered backgrounds, gradients, shadows, `transform`, transitions, `@keyframes` |
+| Drawing | SVG, inline or from a file, and `<canvas>` in two dimensions |
+| Controls | Text fields, text areas, check boxes, radio buttons, ranges, selects, forms, `details`, `dialog`, selection, copy and paste, the Tab key |
+| Scripts | JavaScript, TypeScript and JSX, modules, the DOM, events with bubbling, `MutationObserver`, `ResizeObserver`, timers, promises, `requestAnimationFrame`, `localStorage`, `fetch` on the files of the page. Preact runs unmodified |
 
 The exact lists are in [HTML and CSS](docs/html-and-css.md) and [Scripts](docs/scripts.md).
 
+## How close to Chrome
+
+The tests compare Gewebe with what Chrome makes of the same pages, on each change and on Linux, Windows and macOS.
+
+| Compared | Result |
+|---|---|
+| Place and size of every box: sizes, margins, words, flex, grid, tables, positions, a whole page | Within 1 px on all 8 pages |
+| Borders of every style | 0.36% of the pixels differ |
+| Outlines and mixed borders | 0.57% |
+| Rounded clips and group opacity | 0.05% |
+| Gradients | 0.05% |
+| Layered backgrounds | 0% |
+| SVG drawings | 0.12% |
+| SVG in images and backgrounds | 0.06% |
+| `<canvas>` | 0.10% |
+
+A pixel differs when one of its colours is more than 40 out of 255 away. Words are left out, since every machine has its own fonts. The pages are in [core](core/src/test/resources/fidelity) and [preview](preview/src/test/resources/fidelity), and `bun tools/fidelity/measure.mjs` asks Chrome again. These pages test what Gewebe supports, so they say nothing of the list below.
+
 ## What is different from a browser
 
-- A box always counts its padding and its border in its width, as with `box-sizing: border-box`.
-- Rounded corners do not cut what is inside them. Margins of a parent and its child do not merge.
-- There is no `<canvas>`, SVG, video, `WebSocket`, `MutationObserver` or `ResizeObserver`. `fetch` does not reach the network.
-- Words can only be selected in fields.
+- There is no `float`, no elliptical corner and no conic gradient.
+- SVG filters, masks and patterns are not drawn.
+- There is no video, WebGL, `WebSocket` or `Worker`. `fetch` does not reach the network.
 - A property Gewebe does not know is left out and reported with its line. A few that would change nothing here, such as `will-change`, are [accepted without a word](docs/html-and-css.md#accepted-without-effect).
 
 **Scripts are not a sandbox.** They cannot see the file system or the network by themselves, but Bun is not a security boundary. Trust a page as you would trust a mod.

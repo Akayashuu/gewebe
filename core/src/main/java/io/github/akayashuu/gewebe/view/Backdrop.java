@@ -3,6 +3,7 @@ package io.github.akayashuu.gewebe.view;
 import io.github.akayashuu.gewebe.dom.Element;
 import io.github.akayashuu.gewebe.style.Colour;
 import io.github.akayashuu.gewebe.style.Keyword;
+import io.github.akayashuu.gewebe.style.Many;
 import io.github.akayashuu.gewebe.style.Property;
 import io.github.akayashuu.gewebe.style.Style;
 import io.github.akayashuu.gewebe.style.Value;
@@ -17,7 +18,10 @@ final class Backdrop {
                     Property.BACKGROUND_COLOR,
                     Property.BACKGROUND_IMAGE,
                     Property.BACKGROUND_SIZE,
+                    Property.BACKGROUND_POSITION,
                     Property.BACKGROUND_REPEAT);
+
+    private static final Many NOTHING = new Many(List.of(Keyword.NONE));
 
     private Backdrop() {}
 
@@ -38,7 +42,7 @@ final class Backdrop {
 
     private static boolean bare(Style style) {
         return style.colour(Property.BACKGROUND_COLOR).invisible()
-                && style.value(Property.BACKGROUND_IMAGE) == Keyword.NONE;
+                && style.value(Property.BACKGROUND_IMAGE).equals(NOTHING);
     }
 
     private static Map<Element, Style> moved(
@@ -54,7 +58,7 @@ final class Backdrop {
                                     Property.BACKGROUND_COLOR,
                                     Colour.CLEAR,
                                     Property.BACKGROUND_IMAGE,
-                                    Keyword.NONE));
+                                    NOTHING));
                 });
         spread.computeIfPresent(root, (one, style) -> style.with(kept));
         return spread;

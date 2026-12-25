@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head>
+<style>
+html { font: 10px/1.25 block; }
+body { margin: 0; }
+.f { display: flex; margin-bottom: 4px; }
+.f > * { height: 12px; }
+.g { gap: 6px; }
+.w { flex-wrap: wrap; }
+.h { height: 40px; }
+</style>
+</head>
+<body>
+<div class="f"><div>aa</div><div>bbbb</div></div>
+<div class="f g"><div style="flex: 1">a</div><div style="flex: 2">bbbb</div></div>
+<div class="f"><div style="flex: 1 1 auto">a</div><div style="flex: 1 1 auto">bbbbbb</div></div>
+<div class="f" style="width: 100px"><div style="width: 80px">a</div><div style="width: 60px">b</div></div>
+<div class="f" style="width: 100px"><div style="width: 80px; flex-shrink: 0">a</div><div style="width: 60px; min-width: 40px">b</div></div>
+<div class="f w g" style="width: 100px"><div style="width: 40px"></div><div style="width: 40px"></div><div style="width: 40px"></div></div>
+<div class="f h" style="align-items: center; justify-content: space-between"><div>a</div><div>b</div><div>c</div></div>
+<div class="f h" style="align-items: flex-end; justify-content: center"><div>a</div><div>b</div></div>
+<div class="f h" style="justify-content: space-evenly"><div>a</div><div style="align-self: center">b</div></div>
+<div class="f" style="flex-direction: column; height: 60px"><div style="flex: 1">a</div><div>b</div></div>
+<div class="f" style="flex-direction: row-reverse"><div>a</div><div>b</div></div>
+<div class="f"><div>a</div><div style="margin-left: auto">b</div></div>
+<div class="f"><div style="padding: 5px; flex: 1; height: auto">a</div><div style="padding: 0 20px; flex: 1; height: auto">b</div></div>
+<div class="f"><div style="flex-basis: 50px; padding: 4px">a</div><div style="order: -1">b</div></div>
+<div class="f w h" style="width: 60px; align-content: space-between"><div style="width: 40px"></div><div style="width: 40px"></div></div>
+</body>
+</html>

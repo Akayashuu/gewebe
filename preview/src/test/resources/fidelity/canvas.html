@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html><head><style>
+body { margin: 0; background: #fff; }
+canvas { display: block; }
+</style></head><body><canvas id="c" width="200" height="200"></canvas>
+<script>
+const g = document.getElementById("c").getContext("2d");
+g.fillStyle = "#fafaf0"; g.fillRect(0, 0, 200, 200);
+g.fillStyle = "rgba(200, 40, 40, 0.8)"; g.fillRect(10, 10, 40, 30);
+g.strokeStyle = "#124"; g.lineWidth = 4; g.strokeRect(20, 20, 40, 30);
+const line = g.createLinearGradient(70, 0, 130, 0);
+line.addColorStop(0, "gold"); line.addColorStop(1, "teal");
+g.fillStyle = line; g.beginPath(); g.roundRect(70, 10, 60, 40, 10); g.fill();
+const round = g.createRadialGradient(165, 25, 2, 165, 30, 22);
+round.addColorStop(0, "white"); round.addColorStop(1, "purple");
+g.fillStyle = round; g.beginPath(); g.arc(165, 30, 22, 0, Math.PI * 2); g.fill();
+g.save(); g.translate(40, 90); g.rotate(0.4); g.scale(1.5, 1);
+g.fillStyle = "#28a"; g.fillRect(-15, -15, 30, 30);
+g.lineWidth = 3; g.strokeStyle = "#000"; g.strokeRect(-15, -15, 30, 30); g.restore();
+g.save(); g.beginPath(); g.arc(110, 90, 28, 0, 7); g.clip();
+g.fillStyle = "#fd0"; g.fillRect(80, 60, 60, 60);
+g.setLineDash([8, 4]); g.lineCap = "butt"; g.lineWidth = 6; g.strokeStyle = "#c06";
+g.beginPath(); g.moveTo(75, 70); g.bezierCurveTo(100, 140, 120, 40, 145, 110); g.stroke(); g.restore();
+g.lineWidth = 8; g.lineJoin = "round"; g.lineCap = "round"; g.strokeStyle = "#363";
+g.beginPath(); g.moveTo(155, 70); g.lineTo(185, 75); g.lineTo(160, 110); g.stroke();
+g.globalCompositeOperation = "multiply"; g.fillStyle = "#0cf"; g.fillRect(100, 100, 60, 30);
+g.globalCompositeOperation = "destination-out"; g.fillStyle = "#000";
+g.beginPath(); g.arc(20, 150, 12, 0, 7); g.fill();
+g.globalCompositeOperation = "source-over";
+const other = document.createElement("canvas"); other.width = 20; other.height = 20;
+const o = other.getContext("2d");
+o.fillStyle = "#e33"; o.fillRect(0, 0, 10, 10); o.fillStyle = "#33e"; o.fillRect(10, 10, 10, 10);
+g.drawImage(other, 45, 135); g.imageSmoothingEnabled = false; g.drawImage(other, 75, 135, 40, 40);
+g.fillStyle = g.createPattern(other, "repeat"); g.fillRect(125, 140, 60, 25);
+g.clearRect(150, 150, 20, 40);
+const read = g.getImageData(10, 10, 20, 20);
+for (let at = 0; at < read.data.length; at += 4) read.data[at] = 0;
+g.putImageData(read, 10, 175);
+g.fillStyle = "#555"; g.beginPath(); g.moveTo(45, 185); g.arcTo(70, 165, 95, 190, 12); g.lineTo(95, 195); g.closePath(); g.fill();
+g.fill(new Path2D("M100 180 h20 v15 a5 5 0 0 1 -10 0 z"));
+g.beginPath(); g.ellipse(145, 185, 15, 8, 0.5, 0, 5, true); g.stroke();
+</script></body></html>

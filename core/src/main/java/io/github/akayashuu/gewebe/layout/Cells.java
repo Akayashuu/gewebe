@@ -61,6 +61,36 @@ final class Cells {
             return starts[track];
         }
 
+        Sizes shared(double space, boolean[] firm) {
+            double left = space - total();
+            if (Double.isNaN(space) || left <= 0 || each.length == 0) {
+                return this;
+            }
+            int loose = 0;
+            double sum = 0;
+            for (int at = 0; at < each.length; at++) {
+                loose += firm[at] ? 0 : 1;
+                sum += firm[at] ? 0 : each[at];
+            }
+            if (loose == 0) {
+                return shared(space, new boolean[each.length]);
+            }
+            return grown(left, firm, new Share(loose, sum));
+        }
+
+        private record Share(int loose, double sum) {}
+
+        private Sizes grown(double left, boolean[] firm, Share share) {
+            int loose = share.loose;
+            double sum = share.sum;
+            double[] shared = each.clone();
+            for (int at = 0; at < each.length; at++) {
+                double part = sum <= 0 ? 1.0 / loose : each[at] / sum;
+                shared[at] += firm[at] ? 0 : left * part;
+            }
+            return new Sizes(shared, gap);
+        }
+
         double total() {
             return of(new Span(0, each.length));
         }

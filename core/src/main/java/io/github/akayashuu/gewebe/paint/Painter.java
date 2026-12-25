@@ -17,6 +17,8 @@ import io.github.akayashuu.gewebe.style.Corners;
 import io.github.akayashuu.gewebe.style.Keyword;
 import io.github.akayashuu.gewebe.style.Property;
 import io.github.akayashuu.gewebe.style.Style;
+import java.util.List;
+import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /** Draws a laid out tree on a canvas. */
@@ -31,14 +33,25 @@ public final class Painter {
     private final Measures measures;
     private final Surfaces surfaces;
     private final Letters letters;
+    private final Drawings drawings;
+    private final Plates plates;
+    private Map<Element, List<Box>> marks = Map.of();
     private @Nullable Box sight;
 
     /** A painter for this canvas, measuring words the same way. */
-    public Painter(Canvas canvas, Measures measures) {
+    public Painter(Canvas canvas, Measures measures, Drawings drawings) {
+        this.drawings = drawings;
+        this.plates = new Plates(canvas, measures);
         this.canvas = canvas;
         this.measures = measures;
         this.surfaces = new Surfaces(canvas, measures);
         this.letters = new Letters(canvas, measures);
+    }
+
+    /** Marks these boxes behind the words of each element. */
+    public Painter marking(Map<Element, List<Box>> wanted) {
+        marks = wanted;
+        return this;
     }
 
     /** Draws a fragment and everything inside it, its parent having its corner there. */
@@ -56,7 +69,7 @@ public final class Painter {
                             .around(Matrix.move(-corner.x(), -corner.y())));
         }
         if (opacity < 1) {
-            canvas.fade(opacity);
+            canvas.fade(opacity, Reach.of(fragment, corner));
         }
         Box before = sight;
         sight = bent ? null : before;
@@ -83,7 +96,7 @@ public final class Painter {
                 return;
             }
             Box inner = box.within(style.border());
-            canvas.clip(inner);
+            canvas.clip(new Outline(box, style.corners(box.size())).within(style.border()));
             sight = sight == null ? inner : sight.shared(inner);
         }
         if (visible) {
@@ -116,17 +129,26 @@ public final class Painter {
     }
 
     private void image(Fragment fragment, Box box) {
-        if (fragment.element().role() != Role.IMAGE) {
+        Role role = fragment.element().role();
+        Style style = fragment.style();
+        if (role == Role.DRAWING || role == Role.CANVAS) {
+            Box inner = box.within(style.inset(box.width()));
+            if (near(inner, NEAR) && inner.width() > 0 && inner.height() > 0) {
+                plates.draw(
+                        drawings.drawn(fragment.element(), inner.size(), canvas.density()), inner);
+            }
+        }
+        if (role != Role.IMAGE) {
             return;
         }
-        Style style = fragment.style();
         fragment.element()
                 .attribute("src")
                 .filter(source -> !source.isEmpty())
                 .ifPresent(source ->
                         surfaces.fitted(
                                 source,
-                                box.within(style.inset(box.width())),
+                                new Outline(box, style.corners(box.size()))
+                                        .within(style.inset(box.width())),
                                 style.keyword(Property.OBJECT_FIT)));
     }
 
@@ -140,11 +162,22 @@ public final class Painter {
         if (writes && fragment.element().is(State.FOCUS)) {
             held(fragment, corner);
         }
+        mark(fragment, corner);
         for (Piece piece : fragment.inside().pieces()) {
             write(piece, corner);
         }
         for (Fragment child : fragment.layers()) {
             draw(child, corner);
+        }
+    }
+
+    private void mark(Fragment fragment, Point corner) {
+        List<Box> marked = marks.get(fragment.element());
+        if (marked != null) {
+            Colour soft = fragment.style().colour(Property.ACCENT_COLOR).strength(HELD_STRENGTH);
+            for (Box box : marked) {
+                canvas.fill(Outline.square(box.shifted(corner.x(), corner.y())), soft);
+            }
         }
     }
 

@@ -1,6 +1,7 @@
 package io.github.akayashuu.gewebe.dom;
 
 import java.util.Map;
+import java.util.Set;
 
 /** What an element does besides holding its content. */
 public enum Role {
@@ -8,6 +9,12 @@ public enum Role {
     PLAIN,
     /** Shows an image. */
     IMAGE,
+    /** Holds a drawing. */
+    DRAWING,
+    /** Is a part of a drawing. */
+    SHAPE,
+    /** Is drawn on by scripts. */
+    CANVAS,
     /** Ends a line. */
     BREAK,
     /** Holds a line of typed words. */
@@ -48,6 +55,8 @@ public enum Role {
     private static final Map<String, Role> TAGS =
             Map.ofEntries(
                     Map.entry("img", IMAGE),
+                    Map.entry("svg", DRAWING),
+                    Map.entry("canvas", CANVAS),
                     Map.entry("br", BREAK),
                     Map.entry("textarea", AREA),
                     Map.entry("button", BUTTON),
@@ -60,6 +69,26 @@ public enum Role {
                     Map.entry("summary", SUMMARY),
                     Map.entry("progress", PROGRESS),
                     Map.entry("meter", PROGRESS));
+
+    private static final Set<String> SHAPES =
+            Set.of(
+                    "g",
+                    "path",
+                    "rect",
+                    "circle",
+                    "ellipse",
+                    "line",
+                    "polyline",
+                    "polygon",
+                    "text",
+                    "tspan",
+                    "use",
+                    "symbol",
+                    "defs",
+                    "lineargradient",
+                    "radialgradient",
+                    "stop",
+                    "clippath");
 
     private static final Map<String, Role> INPUTS =
             Map.of(
@@ -76,7 +105,12 @@ public enum Role {
     static Role of(String tag, String type) {
         return tag.equals("input")
                 ? INPUTS.getOrDefault(type, ENTRY)
-                : TAGS.getOrDefault(tag, PLAIN);
+                : TAGS.getOrDefault(tag, SHAPES.contains(tag) ? SHAPE : PLAIN);
+    }
+
+    /** Whether the element shows something drawn elsewhere rather than its content. */
+    public boolean replaced() {
+        return this == IMAGE || this == DRAWING || this == CANVAS;
     }
 
     /** Whether typed words go there. */

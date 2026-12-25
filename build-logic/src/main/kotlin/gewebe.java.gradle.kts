@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "io.github.akayashuu.gewebe"
-version = "0.2.1"
+version = "0.3.0"
 
 val libs = versionCatalogs.named("libs")
 

@@ -3,6 +3,9 @@ package io.github.akayashuu.gewebe.fabric;
 import io.github.akayashuu.gewebe.geometry.Size;
 import io.github.akayashuu.gewebe.layout.Measures;
 import io.github.akayashuu.gewebe.style.Font;
+import io.github.akayashuu.gewebe.svg.Album;
+import io.github.akayashuu.gewebe.svg.Svg;
+import io.github.akayashuu.gewebe.vector.Sprite;
 import java.util.Optional;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -17,6 +20,7 @@ public final class GameLetters implements Measures {
 
     private final TextRenderer renderer;
     private final Pictures pictures;
+    private final Album album;
 
     /** Letters of a running game, and images named by their whole identifier. */
     public GameLetters(MinecraftClient client) {
@@ -26,6 +30,7 @@ public final class GameLetters implements Measures {
     GameLetters(MinecraftClient client, Address home) {
         this.renderer = client.textRenderer;
         this.pictures = new Pictures(client.getResourceManager(), home);
+        this.album = new Album(pictures::text);
     }
 
     @Override
@@ -35,7 +40,17 @@ public final class GameLetters implements Measures {
 
     @Override
     public Size picture(String source) {
-        return pictures.size(source);
+        return drawing(source).map(Svg::size).orElseGet(() -> pictures.size(source));
+    }
+
+    @Override
+    public Optional<Svg> drawing(String source) {
+        return album.find(source);
+    }
+
+    @Override
+    public Optional<Sprite> sprite(String source) {
+        return pictures.sprite(source);
     }
 
     Optional<Identifier> texture(String source) {

@@ -23,6 +23,7 @@ public record Control(Element element) {
             case CHECK, RADIO -> element.attribute(VALUE).orElse("on");
             case RANGE -> plain(number());
             case PLAIN, IMAGE, BREAK, ENTRY, SECRET, NUMBER, HIDDEN, BUTTON -> written;
+            case DRAWING, SHAPE, CANVAS -> written;
             case LABEL, LINK, FORM, DETAILS, SUMMARY, PROGRESS -> written;
         };
     }
@@ -49,6 +50,7 @@ public record Control(Element element) {
             case SELECT -> chosen().map(option -> option.words().strip()).orElse("");
             case BUTTON -> element.tag().equals("input") ? value : "";
             case PLAIN, IMAGE, BREAK, CHECK, RADIO, RANGE, HIDDEN, OPTION -> "";
+            case DRAWING, SHAPE, CANVAS -> "";
             case LABEL, LINK, FORM, DETAILS, SUMMARY, PROGRESS -> "";
         };
     }

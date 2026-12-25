@@ -21,9 +21,8 @@ final class Item {
         this.style = style;
         this.axis = axis;
         this.margin = style.margin(measure.space.width());
-        double space = axis.of(measure.space);
-        this.least = bound(Property.MIN_WIDTH, Property.MIN_HEIGHT, space, measure.least);
-        this.most = bound(Property.MAX_WIDTH, Property.MAX_HEIGHT, space, Double.MAX_VALUE);
+        this.least = Extents.least(style, axis, measure.space, measure.least);
+        this.most = Extents.most(style, axis, measure.space);
         this.base = measure.base;
         this.main = clamped(base);
     }
@@ -81,9 +80,5 @@ final class Item {
     boolean endsAutomatic() {
         return style.length(axis.property(Property.MARGIN_RIGHT, Property.MARGIN_BOTTOM))
                 .automatic();
-    }
-
-    private double bound(Property across, Property down, double space, double otherwise) {
-        return style.length(axis.property(across, down)).within(space, otherwise);
     }
 }

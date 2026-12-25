@@ -4,8 +4,12 @@ package io.github.akayashuu.gewebe.style;
 public sealed interface Value
         permits Amount,
                 Animations,
+                Areas,
+                Blend,
                 Keyword,
                 Length,
+                Many,
+                Pair,
                 Paint,
                 Picture,
                 Placement,

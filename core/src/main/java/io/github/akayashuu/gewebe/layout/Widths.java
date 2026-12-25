@@ -2,7 +2,6 @@ package io.github.akayashuu.gewebe.layout;
 
 import io.github.akayashuu.gewebe.dom.Element;
 import io.github.akayashuu.gewebe.dom.Node;
-import io.github.akayashuu.gewebe.dom.Role;
 import io.github.akayashuu.gewebe.geometry.Box;
 import io.github.akayashuu.gewebe.geometry.Size;
 import io.github.akayashuu.gewebe.style.Keyword;
@@ -65,11 +64,11 @@ final class Widths {
 
     private double measure(Element element, Fit fit) {
         Style style = layout.style(element);
-        double written = style.length(Property.WIDTH).within(Double.NaN);
+        double written = Extents.wide(style, Double.NaN);
         double inset = style.inset(0).horizontal();
         double width = written;
-        if (Double.isNaN(width) && element.role() == Role.IMAGE) {
-            double tall = style.length(Property.HEIGHT).within(Double.NaN);
+        if (Double.isNaN(width) && element.role().replaced()) {
+            double tall = Extents.tall(style, Size.FREE);
             double ratio = layout.ratio(element, style);
             Size natural = layout.natural(element);
             width = Double.isNaN(tall) ? natural.width() + inset : tall * ratio;
@@ -77,7 +76,7 @@ final class Widths {
         if (Double.isNaN(width)) {
             width = content(element, style, fit) + inset;
         }
-        return Layout.wideness(style, 0, width);
+        return Extents.wideness(style, 0, width);
     }
 
     private double content(Element element, Style style, Fit fit) {

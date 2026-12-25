@@ -91,9 +91,8 @@ final class Flex {
 
     private Item item(Element child) {
         Style own = layout.style(child);
-        double written = own.length(Property.FLEX_BASIS).within(axis.of(inner));
-        Property size = axis.property(Property.WIDTH, Property.HEIGHT);
-        double base = Double.isNaN(written) ? own.length(size).within(axis.of(inner)) : written;
+        double written = Extents.basis(own, axis, inner);
+        double base = Double.isNaN(written) ? Extents.along(own, axis, inner) : written;
         double natural = Double.isNaN(base) ? natural(child) : base;
         double least = own.cuts() ? 0 : least(child);
         return new Item(child, own, axis, new Item.Measure(inner, natural, least));
@@ -101,8 +100,7 @@ final class Flex {
 
     private double least(Element child) {
         double content = axis == Axis.ACROSS ? layout.widths().least(child) : tall(child).depth();
-        Property size = axis.property(Property.WIDTH, Property.HEIGHT);
-        double written = layout.style(child).length(size).within(axis.of(inner));
+        double written = Extents.along(layout.style(child), axis, inner);
         return Double.isNaN(written) ? content : Math.min(content, written);
     }
 
@@ -128,11 +126,11 @@ final class Flex {
         boolean fills =
                 !layout.solid(child)
                         && Layout.stretches(own, own.length(Property.WIDTH), alignment(own));
-        double wanted = own.length(Property.WIDTH).within(inner.width());
+        double wanted = Extents.wide(own, inner.width());
         if (Double.isNaN(wanted)) {
             wanted = fills ? stretched : layout.widths().fit(child, inner.width());
         }
-        return Layout.wideness(own, inner.width(), wanted);
+        return Extents.wideness(own, inner.width(), wanted);
     }
 
     private double outer(List<Item> line) {
@@ -202,7 +200,7 @@ final class Flex {
         if (!stretches) {
             return laid;
         }
-        double height = Layout.tallness(own, inner, tall - item.margin().vertical());
+        double height = Extents.tallness(own, inner, tall - item.margin().vertical());
         return layout.lay(new Layout.Request(item.element(), inner, new Size(item.main(), height)));
     }
 

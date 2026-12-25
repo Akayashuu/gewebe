@@ -5,6 +5,7 @@ import io.github.akayashuu.gewebe.dom.Node;
 import io.github.akayashuu.gewebe.dom.Role;
 import io.github.akayashuu.gewebe.dom.Text;
 import io.github.akayashuu.gewebe.geometry.Edges;
+import io.github.akayashuu.gewebe.geometry.Point;
 import io.github.akayashuu.gewebe.style.Keyword;
 import io.github.akayashuu.gewebe.style.Property;
 import io.github.akayashuu.gewebe.style.Style;
@@ -13,6 +14,7 @@ import java.util.List;
 
 final class Lines {
     static final double ASCENT = 0.8;
+    static final double TALL = 1.25;
 
     private static final double SLACK = 0.001;
     private static final String DOTS = "\u2026";
@@ -61,6 +63,22 @@ final class Lines {
         }
     }
 
+    enum Turn {
+        SAME,
+        NEXT
+    }
+
+    Point end(Turn turn) {
+        double tall = style.lineHeight();
+        int before = lines.size() - 1;
+        boolean next = turn == Turn.NEXT && !lines.getLast().empty();
+        return new Point(turn == Turn.NEXT ? 0 : cursor, tall * (next ? before + 1 : before));
+    }
+
+    boolean empty() {
+        return lines.size() == 1 && lines.getFirst().empty();
+    }
+
     boolean fits(double space) {
         return portable && longest() <= space + SLACK;
     }
@@ -90,7 +108,7 @@ final class Lines {
     private boolean inline(Element child) {
         return layout.style(child).keyword(Property.DISPLAY) == Keyword.INLINE
                 && !child.role().valued()
-                && child.role() != Role.IMAGE;
+                && !child.role().replaced();
     }
 
     private void enclose(Element child) {

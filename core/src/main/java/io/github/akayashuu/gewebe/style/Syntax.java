@@ -12,8 +12,20 @@ public enum Syntax {
     AMOUNT,
     /** A colour. */
     COLOUR,
-    /** A gradient or an image. */
-    IMAGE,
+    /** What fills or draws a shape. */
+    INK,
+    /** A distance whose unit can be left out. */
+    MEASURE,
+    /** The lengths of dashes and of the holes between them. */
+    DASHES,
+    /** Some gradients or images. */
+    IMAGES,
+    /** The size of some images. */
+    SIZES,
+    /** The place of some images. */
+    PLACES,
+    /** How some images are laid. */
+    REPEATS,
     /** Some shadows. */
     SHADOW,
     /** A height of line. */
@@ -24,8 +36,10 @@ public enum Syntax {
     FAMILY,
     /** Some grid columns or rows. */
     TRACKS,
-    /** Some covered grid columns or rows. */
+    /** A grid line. */
     PLACEMENT,
+    /** The named parts of a grid. */
+    AREAS,
     /** Some moves, turns and scales. */
     TRANSFORM,
     /** Some transitions. */

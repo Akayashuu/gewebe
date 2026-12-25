@@ -20,6 +20,11 @@ final class Clips {
         apply();
     }
 
+    Box box() {
+        Box box = clips.peek();
+        return box == null ? new Box(0, 0, window.getScaledWidth(), window.getScaledHeight()) : box;
+    }
+
     void leave() {
         clips.pop();
         apply();

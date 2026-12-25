@@ -1,3 +1,4 @@
+*, ::before, ::after { box-sizing: border-box; }
 :root { --ink: #1f2a30; --raised: #2a383f; --line: #40525a; --quiet: #93a5a8; --paper: #efe6d2; --accent: #dda24a; }
 body { display: flex; justify-content: center; margin: 0; padding: 24px 16px; height: 100vh; color: var(--paper); font-size: 9px; }
 main { display: flex; flex-direction: column; width: 100%; max-width: 320px; padding: 16px 16px 0; background: var(--ink); box-shadow: 0 4px 16px #00000080; }

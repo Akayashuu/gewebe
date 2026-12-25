@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+<head>
+<style>
+html { font: 10px/1.25 block; }
+body { margin: 0; }
+.o { position: relative; height: 50px; margin: 5px; border: 1px solid; }
+.o > div { position: absolute; }
+</style>
+</head>
+<body>
+<div class="o"><div style="top: 5px; left: 10px">a</div><div style="right: 0; bottom: 0">b</div></div>
+<div class="o"><div style="inset: 5px">a</div><div style="inset: 10px; margin: auto; width: 20px; height: 10px">b</div></div>
+<div class="o"><div style="left: 50%; top: 50%; padding: 5px; width: 30px; height: 10px">a</div></div>
+<div class="o">words<div>usual</div></div>
+<div class="o"><div style="left: 0; right: 0; padding: 0 8px; border: 2px solid">wide</div></div>
+<div class="o"><div style="top: 0; bottom: 0; width: 25%">tall</div></div>
+<div style="position: relative; left: 7px; top: -3px; width: 20px">moved</div>
+<div style="position: fixed; right: 4px; top: 4px; width: 30px; height: 8px"></div>
+</body>
+</html>

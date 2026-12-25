@@ -11,6 +11,7 @@ public record Colour(int red, int green, int blue, int alpha) implements Paint {
     private static final int BYTE = 8;
     private static final int RED = 16;
     private static final int MASK = 0xFF;
+    private static final double SHADE = 0.33;
 
     /** The colour packed as alpha, red, green and blue, eight bits each. */
     public int packed() {
@@ -29,6 +30,28 @@ public record Colour(int red, int green, int blue, int alpha) implements Paint {
     /** The same colour with another opacity, from 0 to 255. */
     public Colour strength(int opacity) {
         return new Colour(red, green, blue, opacity);
+    }
+
+    /** The colour of the same thing in the shade. */
+    public Colour darker() {
+        double most = Math.max(1, Math.max(red, Math.max(green, blue)));
+        double share = Math.max(0, most / MASK - SHADE) / (most / MASK);
+        return new Colour((int) (red * share), (int) (green * share), (int) (blue * share), alpha);
+    }
+
+    /** The colour of the same thing in the light. */
+    public Colour lighter() {
+        double most = Math.max(red, Math.max(green, blue)) / (double) MASK;
+        if (most == 0) {
+            int gray = (int) (SHADE * MASK);
+            return new Colour(gray, gray, gray, alpha);
+        }
+        double share = Math.min(1, most + SHADE) / most;
+        return new Colour(
+                (int) Math.min(MASK, red * share),
+                (int) Math.min(MASK, green * share),
+                (int) Math.min(MASK, blue * share),
+                alpha);
     }
 
     /** Whether nothing of the colour shows. */

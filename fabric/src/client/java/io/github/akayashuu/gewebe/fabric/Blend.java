@@ -10,7 +10,9 @@ import java.util.stream.DoubleStream;
 
 final class Blend implements Ink {
     private static final double UPRIGHT = 90;
+    private static final double LEAST = 0.001;
     private static final double HALF = 0.5;
+    private static final int CELLS = 24;
     private static final double SLIVER = 1.0E-6;
 
     record Tile(List<Point> points, List<Colour> colours) {}
@@ -23,13 +25,16 @@ final class Blend implements Ink {
 
     Blend(Box box, Gradient gradient) {
         this.gradient = gradient;
-        this.middleX = box.x() + box.width() / 2;
-        this.middleY = box.y() + box.height() / 2;
         if (gradient.shape() == Gradient.Shape.RADIAL) {
-            this.alongX = 1 / Math.max(1, box.width() * Math.sqrt(HALF));
-            this.alongY = 1 / Math.max(1, box.height() * Math.sqrt(HALF));
+            Gradient.Reach reach = gradient.reach(box.size());
+            this.middleX = box.x() + reach.x();
+            this.middleY = box.y() + reach.y();
+            this.alongX = 1 / Math.max(LEAST, reach.across());
+            this.alongY = 1 / Math.max(LEAST, reach.down());
             return;
         }
+        this.middleX = box.x() + box.width() / 2;
+        this.middleY = box.y() + box.height() / 2;
         double angle = Math.toRadians(gradient.degrees() - UPRIGHT);
         double length =
                 Math.abs(Math.cos(angle)) * box.width() + Math.abs(Math.sin(angle)) * box.height();
@@ -45,7 +50,7 @@ final class Blend implements Ink {
     List<Tile> tiles(List<Point> shape) {
         return switch (gradient.shape()) {
             case LINEAR -> bands(shape);
-            case RADIAL -> rings(shape);
+            case RADIAL -> holds(shape) ? rings(shape) : cells(shape);
         };
     }
 
@@ -92,6 +97,34 @@ final class Blend implements Ink {
                                     reached(middle, first, from));
                     tiles.add(tile(piece, from, to));
                 }
+            }
+        }
+        return tiles;
+    }
+
+    private boolean holds(List<Point> shape) {
+        Box around = around(shape);
+        return around.contains(new Point(middleX, middleY));
+    }
+
+    private static Box around(List<Point> shape) {
+        return shape.stream()
+                .map(point -> new Box(point.x(), point.y(), 0, 0))
+                .reduce(Box::around)
+                .orElseThrow();
+    }
+
+    private List<Tile> cells(List<Point> shape) {
+        Box all = around(shape);
+        double wide = all.width() / CELLS;
+        double tall = all.height() / CELLS;
+        List<Tile> tiles = new ArrayList<>();
+        for (int cell = 0; cell < CELLS * CELLS; cell++) {
+            double left = all.x() + cell % CELLS * wide;
+            double top = all.y() + Math.floorDiv(cell, CELLS) * tall;
+            List<Point> piece = Contour.within(shape, new Box(left, top, wide, tall));
+            if (piece.size() > 2) {
+                tiles.add(new Tile(piece, piece.stream().map(this::at).toList()));
             }
         }
         return tiles;

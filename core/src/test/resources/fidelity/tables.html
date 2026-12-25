@@ -1,0 +1,21 @@
+<!doctype html>
+<html>
+<head>
+<style>
+html { font: 10px/1.25 block; }
+body { margin: 0; }
+table { margin-bottom: 4px; border-spacing: 2px; }
+td, th { padding: 2px; }
+</style>
+</head>
+<body>
+<table><tr><td>a</td><td>bbbbbbbb</td></tr><tr><td>ccc</td><td>d</td></tr></table>
+<table style="width: 100%"><tr><td>a</td><td>bbbbbbbb</td><td>cc</td></tr></table>
+<table style="width: 300px"><tr><td style="width: 50px">a</td><td>bbbb</td><td>cc</td></tr></table>
+<table style="width: 300px"><tr><td style="width: 50%">a</td><td>bbbb</td><td>cc</td></tr></table>
+<table style="width: 300px; table-layout: fixed"><tr><td>a</td><td>bbbbbbbbbbbb</td><td style="width: 40px">cc</td></tr></table>
+<table style="width: 90px"><tr><td>some words here</td><td>some more words are here</td></tr></table>
+<table><tr><td rowspan="2">a</td><td>b</td></tr><tr><td>c</td></tr><tr><td colspan="2">wide cell over both</td></tr></table>
+<table style="height: 80px"><tr><td>a</td></tr><tr><td>b<br>b</td></tr></table>
+</body>
+</html>

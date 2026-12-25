@@ -5,6 +5,7 @@ import io.github.akayashuu.gewebe.raster.ImageCanvas;
 import io.github.akayashuu.gewebe.raster.Letters;
 import io.github.akayashuu.gewebe.script.Page;
 import io.github.akayashuu.gewebe.source.SyntaxException;
+import io.github.akayashuu.gewebe.svg.Album;
 import io.github.akayashuu.gewebe.view.Surroundings;
 import java.awt.FontFormatException;
 import java.io.IOException;
@@ -27,7 +28,7 @@ public final class Main {
         }
         Wishes wishes = Wishes.read(arguments);
         Folder folder = new Folder(wishes.page().toAbsolutePath().resolveSibling("").normalize());
-        Letters letters = new Letters(wishes.font(), folder::picture);
+        Letters letters = new Letters(wishes.font(), folder::picture, new Album(folder::read));
         Size size = wishes.size();
         try (Page page =
                 Page.open(

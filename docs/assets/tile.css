@@ -1,3 +1,4 @@
+*, ::before, ::after { box-sizing: border-box; }
 :root { --ink: #1f2a30; --paper: #efe6d2; --vermilion: #c2452d; --teal: #2f6f6a; --ochre: #dda24a; }
 .tile { position: relative; width: 128px; height: 128px; background: var(--ink); }
 .tile i { position: absolute; display: block; }

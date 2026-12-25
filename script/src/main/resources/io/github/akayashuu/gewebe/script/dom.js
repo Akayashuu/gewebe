@@ -1,7 +1,7 @@
 (outside) => {
   "use strict";
   const global = globalThis;
-  const { ask, inspect } = outside;
+  const { ask, inspect, canvas } = outside;
   const SWEEP = 512;
   const held = new Map();
   const faded = new Map();
@@ -412,6 +412,135 @@
     });
   }
 
+  const observers = new Set();
+
+  function note(target, change) {
+    if (observers.size === 0) {
+      return;
+    }
+    const above = ask("path", target.key).map(wrap);
+    if (above.at(-1) === document.documentElement) {
+      above.push(document);
+    }
+    for (const observer of observers) {
+      observer.see(target, above, change);
+    }
+  }
+
+  class MutationObserver {
+    #call;
+    #watched = new Map();
+    #records = [];
+    #told = false;
+
+    constructor(call) {
+      this.#call = call;
+    }
+
+    observe(target, options = {}) {
+      const attributes =
+        options.attributes ?? !!(options.attributeOldValue || options.attributeFilter);
+      const characterData = options.characterData ?? !!options.characterDataOldValue;
+      if (!attributes && !characterData && !options.childList) {
+        throw new TypeError("a MutationObserver needs something to observe");
+      }
+      this.#watched.set(target, { ...options, attributes, characterData });
+      observers.add(this);
+    }
+
+    disconnect() {
+      this.#watched.clear();
+      this.#records = [];
+      observers.delete(this);
+    }
+
+    takeRecords() {
+      return this.#records.splice(0);
+    }
+
+    see(target, above, change) {
+      let wanted = false;
+      let old = false;
+      for (const [node, options] of this.#watched) {
+        const near = node === target || (options.subtree && above.includes(node));
+        const { attributeFilter: names } = options;
+        if (near && options[change.type] && (names?.includes(change.attributeName) ?? true)) {
+          wanted = true;
+          old ||= !!options[`${change.type.replace(/s$/, "")}OldValue`];
+        }
+      }
+      if (!wanted) {
+        return;
+      }
+      this.#records.push({
+        target,
+        addedNodes: [],
+        removedNodes: [],
+        previousSibling: null,
+        nextSibling: null,
+        attributeName: null,
+        attributeNamespace: null,
+        ...change,
+        oldValue: old ? change.oldValue : null,
+      });
+      if (!this.#told) {
+        this.#told = true;
+        Promise.resolve().then(() => {
+          this.#told = false;
+          const records = this.takeRecords();
+          if (records.length > 0) {
+            guarded(this.#call, this, records, this);
+          }
+        });
+      }
+    }
+  }
+
+  const sizers = new Set();
+
+  class ResizeObserver {
+    #call;
+    #watched = new Set();
+
+    constructor(call) {
+      this.#call = call;
+    }
+
+    observe(target) {
+      this.#watched.add(target);
+      sizers.add(this);
+      ask("watch", target.key);
+    }
+
+    unobserve(target) {
+      this.#watched.delete(target);
+      if (![...sizers].some((one) => one.#watched.has(target))) {
+        ask("unwatch", target.key);
+      }
+    }
+
+    disconnect() {
+      sizers.delete(this);
+      [...this.#watched].forEach((target) => this.unobserve(target));
+    }
+
+    static see(changes) {
+      const entries = changes.map(([pair, width, height, left, top, wide, tall]) => ({
+        target: wrap(pair),
+        contentRect: new DOMRect(left, top, width, height),
+        contentBoxSize: [{ inlineSize: width, blockSize: height }],
+        borderBoxSize: [{ inlineSize: wide, blockSize: tall }],
+        devicePixelContentBoxSize: [{ inlineSize: width, blockSize: height }],
+      }));
+      for (const one of [...sizers]) {
+        const own = entries.filter((entry) => one.#watched.has(entry.target));
+        if (own.length > 0) {
+          guarded(one.#call, one, own, one);
+        }
+      }
+    }
+  }
+
   class Node extends EventTarget {
     static ELEMENT_NODE = 1;
     static TEXT_NODE = 3;
@@ -468,7 +597,23 @@
     }
 
     set textContent(text) {
-      ask("write", this.key, text === null ? "" : String(text));
+      const words = text === null ? "" : String(text);
+      if (observers.size === 0) {
+        ask("write", this.key, words);
+        return;
+      }
+      if (this instanceof Text) {
+        const oldValue = this.textContent;
+        ask("write", this.key, words);
+        note(this, { type: "characterData", oldValue });
+        return;
+      }
+      const removedNodes = this.childNodes;
+      ask("write", this.key, words);
+      const addedNodes = this.childNodes;
+      if (removedNodes.length + addedNodes.length > 0) {
+        note(this, { type: "childList", addedNodes, removedNodes });
+      }
     }
 
     getRootNode() {
@@ -489,7 +634,18 @@
 
     insertBefore(node, before) {
       for (const one of loose([node])) {
-        ask("insert", this.key, one.key, before?.key ?? -1);
+        if (observers.size === 0) {
+          ask("insert", this.key, one.key, before?.key ?? -1);
+        } else {
+          one.remove();
+          ask("insert", this.key, one.key, before?.key ?? -1);
+          note(this, {
+            type: "childList",
+            addedNodes: [one],
+            previousSibling: one.previousSibling,
+            nextSibling: before ?? null,
+          });
+        }
       }
       return node;
     }
@@ -526,7 +682,14 @@
     }
 
     remove() {
+      const parent = observers.size === 0 ? null : this.parentElement;
+      if (parent === null) {
+        ask("detach", this.key);
+        return;
+      }
+      const { previousSibling, nextSibling } = this;
       ask("detach", this.key);
+      note(parent, { type: "childList", removedNodes: [this], previousSibling, nextSibling });
     }
 
     before(...nodes) {
@@ -815,11 +978,18 @@
       if (key.startsWith("on")) {
         want(key.slice(2));
       }
+      const oldValue = observers.size === 0 ? null : this.getAttribute(key);
       ask("set", this.key, key, String(value));
+      note(this, { type: "attributes", attributeName: key, oldValue });
     }
 
     removeAttribute(name) {
-      ask("unset", this.key, String(name).toLowerCase());
+      const key = String(name).toLowerCase();
+      const oldValue = observers.size === 0 ? null : this.getAttribute(key);
+      ask("unset", this.key, key);
+      if (oldValue !== null) {
+        note(this, { type: "attributes", attributeName: key, oldValue });
+      }
     }
 
     hasAttribute(name) {
@@ -881,7 +1051,7 @@
     }
 
     set innerHTML(markup) {
-      ask("write", this.key, "");
+      this.textContent = "";
       this.append(...fragment(markup));
     }
 
@@ -1133,7 +1303,7 @@
   const types = [
     "click dblclick contextmenu mousedown mouseup mousemove mouseenter mouseleave mouseover",
     "mouseout pointerdown pointerup pointermove pointerenter pointerleave wheel keydown keyup",
-    "input change focus blur submit scroll toggle transitionend animationend",
+    "load error input change focus blur submit scroll toggle transitionend animationend",
   ]
     .join(" ")
     .split(" ");
@@ -1364,6 +1534,100 @@
     }
   }
 
+  class HTMLCanvasElement extends HTMLElement {
+    #context = null;
+
+    #size(name, usual) {
+      const written = Number.parseInt(this.getAttribute(name) ?? "", 10);
+      return written >= 0 ? written : usual;
+    }
+
+    #resize(name, value) {
+      this.setAttribute(name, Math.max(0, Math.trunc(Number(value) || 0)));
+      this.#context?.reset();
+    }
+
+    get width() {
+      return this.#size("width", 300);
+    }
+
+    set width(value) {
+      this.#resize("width", value);
+    }
+
+    get height() {
+      return this.#size("height", 150);
+    }
+
+    set height(value) {
+      this.#resize("height", value);
+    }
+
+    getContext(kind) {
+      if (kind !== "2d") {
+        return null;
+      }
+      return (this.#context ??= new canvas.globals.CanvasRenderingContext2D(this));
+    }
+  }
+
+  class HTMLImageElement extends HTMLElement {
+    get naturalWidth() {
+      return this.src === "" ? 0 : ask("picture", this.src)[0];
+    }
+
+    get naturalHeight() {
+      return this.src === "" ? 0 : ask("picture", this.src)[1];
+    }
+
+    get complete() {
+      return true;
+    }
+
+    get width() {
+      return this.isConnected ? this.offsetWidth : this.#asked("width", this.naturalWidth);
+    }
+
+    set width(value) {
+      this.setAttribute("width", value);
+    }
+
+    get height() {
+      return this.isConnected ? this.offsetHeight : this.#asked("height", this.naturalHeight);
+    }
+
+    set height(value) {
+      this.setAttribute("height", value);
+    }
+
+    get src() {
+      return this.getAttribute("src") ?? "";
+    }
+
+    set src(source) {
+      this.setAttribute("src", source);
+      later(() => this.dispatchEvent(new Event("load")), 0, false, []);
+    }
+
+    async decode() {}
+
+    #asked(name, usual) {
+      return Number(this.getAttribute(name) ?? usual);
+    }
+  }
+
+  function Image(width, height) {
+    const image = document.createElement("img");
+    if (width !== undefined) {
+      image.width = width;
+    }
+    if (height !== undefined) {
+      image.height = height;
+    }
+    return image;
+  }
+  Image.prototype = HTMLImageElement.prototype;
+
   class HTMLTemplateElement extends HTMLElement {
     #content;
 
@@ -1404,6 +1668,8 @@
     dialog: HTMLDialogElement,
     progress: HTMLProgressElement,
     template: HTMLTemplateElement,
+    canvas: HTMLCanvasElement,
+    img: HTMLImageElement,
   };
 
   const fragment = (markup) => ask("fragment", String(markup)).map(wrap);
@@ -1460,6 +1726,10 @@
 
     hasFocus() {
       return true;
+    }
+
+    getSelection() {
+      return selection;
     }
 
     contains(node) {
@@ -1584,6 +1854,22 @@
       { get: (own, name) => (name in own || typeof name !== "string" ? own[name] : read(kebab(name))) },
     );
   }
+
+  const selection = {
+    get isCollapsed() {
+      return this.toString() === "";
+    },
+    get type() {
+      return this.isCollapsed ? "None" : "Range";
+    },
+    get rangeCount() {
+      return this.isCollapsed ? 0 : 1;
+    },
+    toString: () => ask("held"),
+    selectAllChildren: (node) => ask("hold", node.key),
+    removeAllRanges: () => ask("drop"),
+    empty: () => ask("drop"),
+  };
 
   class Response {
     #text;
@@ -1733,9 +2019,10 @@
     EventTarget, Node, Text, Element, HTMLElement, HTMLInputElement, HTMLTextAreaElement,
     HTMLButtonElement, HTMLSelectElement, HTMLOptionElement, HTMLFormElement, HTMLDialogElement,
     HTMLProgressElement, HTMLTemplateElement, DocumentFragment, Document, DOMRect, DOMTokenList,
-    MediaQueryList, Response, FormData, Storage,
+    MediaQueryList, Response, FormData, Storage, HTMLCanvasElement, HTMLImageElement, Image,
+    MutationObserver, ResizeObserver, ...canvas.globals,
   };
-  const { inspect: _, ask: __, ...borrowed } = outside;
+  const { inspect: _, ask: __, canvas: ___, ...borrowed } = outside;
   Object.assign(global, events, nodes, borrowed, {
     window: global,
     self: global,
@@ -1764,6 +2051,7 @@
     },
     queueMicrotask: (call) => void Promise.resolve().then(call).catch(complain),
     getComputedStyle: look,
+    getSelection: () => selection,
     matchMedia: (media) => {
       const query = new MediaQueryList(media);
       queries.push(query);
@@ -1809,6 +2097,10 @@
       send(windowTarget, new Event("load"), [windowTarget]);
       return [0, false];
     },
+    resized: ([, , ...changes]) => {
+      ResizeObserver.see(changes);
+      return [0, false];
+    },
     custom: ([, , name, detail]) => {
       send(windowTarget, new CustomEvent(name, { detail }), [windowTarget]);
       return [0, false];
@@ -1818,10 +2110,13 @@
   return {
     take(message) {
       clock = message[1];
-      return messages[message[0]](message);
+      const result = messages[message[0]](message);
+      canvas.flush();
+      return result;
     },
     rest: () => [0, false],
     next() {
+      canvas.flush();
       if (frames.length > 0) {
         return 0;
       }

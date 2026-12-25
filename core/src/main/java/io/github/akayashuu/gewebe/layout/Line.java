@@ -47,6 +47,10 @@ final class Line {
         last = before.until(added.x() + added.width());
     }
 
+    boolean empty() {
+        return items().isEmpty() && spans.isEmpty();
+    }
+
     void add(Span span) {
         spans.add(span);
     }
@@ -97,9 +101,11 @@ final class Line {
 
     private static Strip strip(Span span, double shift, double baseline) {
         double letters = span.style.length(Property.FONT_SIZE).within(0);
+        double tall = letters * Lines.TALL;
         var inset = span.style.inset(0);
-        double top = baseline - letters * Lines.ASCENT - inset.top();
-        Box box = new Box(shift + span.from, top, span.to - span.from, letters + inset.vertical());
+        double above = letters * Lines.ASCENT + (tall - letters) / 2 + inset.top();
+        double top = baseline - above;
+        Box box = new Box(shift + span.from, top, span.to - span.from, tall + inset.vertical());
         return new Strip(span.owner, span.style, box);
     }
 

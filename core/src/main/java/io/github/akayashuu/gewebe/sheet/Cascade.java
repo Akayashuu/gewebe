@@ -4,10 +4,10 @@ import io.github.akayashuu.gewebe.dom.Element;
 import io.github.akayashuu.gewebe.dom.Part;
 import io.github.akayashuu.gewebe.dom.Role;
 import io.github.akayashuu.gewebe.dom.State;
+import io.github.akayashuu.gewebe.geometry.Matrix;
 import io.github.akayashuu.gewebe.geometry.Size;
 import io.github.akayashuu.gewebe.style.Animations;
 import io.github.akayashuu.gewebe.style.Keyword;
-import io.github.akayashuu.gewebe.style.Length;
 import io.github.akayashuu.gewebe.style.Property;
 import io.github.akayashuu.gewebe.style.Style;
 import io.github.akayashuu.gewebe.style.Value;
@@ -18,7 +18,6 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
@@ -26,7 +25,6 @@ import org.jspecify.annotations.Nullable;
 /** Decides the style of every element from the rules that point at it. */
 public final class Cascade {
     private static final Pattern ATTRIBUTE = Pattern.compile("attr\\(([^)]*)\\)");
-    private static final Pattern PIXELS = Pattern.compile("\\d{1,5}(\\.\\d+)?");
 
     private static final int MOST_KEPT = 4096;
 
@@ -68,6 +66,16 @@ public final class Cascade {
                     property.inherited() ? parent.value(property) : Values.initial(property));
         }
         return Style.of(values);
+    }
+
+    /** The value of a property nothing was written about. */
+    public static Value usual(Property property) {
+        return Values.initial(property);
+    }
+
+    /** The matrix written in the attribute of a drawing. */
+    public static Matrix matrix(String written) {
+        return Transforms.attribute(written).matrix(new Size(0, 0));
     }
 
     /** The style of the root and of everything shown inside it. */
@@ -150,7 +158,7 @@ public final class Cascade {
     }
 
     private Inherited style(Element element, Inherited above, Matches.Match match) {
-        if (element.role() == Role.IMAGE) {
+        if (Hints.given(element)) {
             return decided(element, above, match.declarations());
         }
         Inherited known = match.styled().get(above);
@@ -172,12 +180,20 @@ public final class Cascade {
                             ? above.style().value(property)
                             : Values.initial(property));
         }
-        hints(element, values);
+        List<Declaration> hints = Hints.of(element, values);
         Scale scale = new Scale(above.style().font().size(), above.rootLetters(), viewport);
-        new Resolver(above.style(), variables, scale).decide(declarations, values);
+        new Resolver(above.style(), variables, scale)
+                .decide(hints.isEmpty() ? declarations : joined(hints, declarations), values);
         Style style = Style.of(values);
         double rootLetters = element.parent().isEmpty() ? style.font().size() : above.rootLetters();
         return new Inherited(style, variables, rootLetters, films(style, variables, above));
+    }
+
+    private static List<Declaration> joined(
+            List<Declaration> hints, List<Declaration> declarations) {
+        List<Declaration> all = new ArrayList<>(hints);
+        all.addAll(declarations);
+        return all;
     }
 
     private List<Film> films(Style style, Map<String, String> variables, Inherited above) {
@@ -197,18 +213,5 @@ public final class Cascade {
             }
         }
         return List.copyOf(all);
-    }
-
-    private static void hints(Element element, Map<Property, Value> values) {
-        if (element.role() == Role.IMAGE) {
-            pixels(element, "width").ifPresent(width -> values.put(Property.WIDTH, width));
-            pixels(element, "height").ifPresent(height -> values.put(Property.HEIGHT, height));
-        }
-    }
-
-    private static Optional<Length> pixels(Element element, String name) {
-        return element.attribute(name)
-                .filter(written -> PIXELS.matcher(written).matches())
-                .map(written -> Length.pixels(Double.parseDouble(written)));
     }
 }

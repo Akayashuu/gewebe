@@ -2,20 +2,24 @@ package io.github.akayashuu.gewebe.sheet;
 
 import io.github.akayashuu.gewebe.source.Cursor;
 import io.github.akayashuu.gewebe.source.SyntaxException;
+import io.github.akayashuu.gewebe.style.Areas;
 import io.github.akayashuu.gewebe.style.Length;
 import io.github.akayashuu.gewebe.style.Placement;
 import io.github.akayashuu.gewebe.style.Track;
 import io.github.akayashuu.gewebe.style.Tracks;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 final class Columns {
     private static final int MOST = 100;
 
     private final Cursor cursor;
     private final Scale scale;
-    private Tracks.Repeat repeat = Tracks.Repeat.ONCE;
+    private final Map<String, Integer> names = new HashMap<>();
+    private Tracks.Again again = Tracks.Again.NEVER;
 
     private Columns(Cursor cursor, Scale scale) {
         this.cursor = cursor;
@@ -28,40 +32,36 @@ final class Columns {
         }
         Columns columns = new Columns(cursor, scale);
         List<Track> all = columns.list();
-        return new Tracks(all, columns.repeat);
+        return new Tracks(all, columns.again, columns.names);
     }
 
     static Placement placement(Cursor cursor) throws SyntaxException {
         if (cursor.takeWord("auto")) {
             return Placement.FREE;
         }
-        int line = 0;
-        int span = 1;
-        if (cursor.takeWord("span")) {
-            cursor.skipBlanks();
-            span = count(cursor);
-        } else {
-            line = (int) Lengths.number(cursor);
-        }
+        boolean spans = cursor.takeWord("span");
         cursor.skipBlanks();
-        if (cursor.take("/")) {
-            cursor.skipBlanks();
-            span = cursor.takeWord("span") ? spanned(cursor) : end(cursor, line);
+        if (spans) {
+            return new Placement(0, count(cursor), "");
         }
-        return new Placement(line, span);
+        if (cursor.sees(letter -> Character.isDigit(letter) || letter == '-')) {
+            return new Placement((int) Lengths.number(cursor), 0, "");
+        }
+        return new Placement(0, 0, cursor.name());
     }
 
-    private static int spanned(Cursor cursor) throws SyntaxException {
-        cursor.skipBlanks();
-        return count(cursor);
-    }
-
-    private static int end(Cursor cursor, int line) throws SyntaxException {
-        if (cursor.takeWord("auto")) {
-            return 1;
+    static Areas areas(Cursor cursor) throws SyntaxException {
+        if (cursor.takeWord("none")) {
+            return Areas.NONE;
         }
-        int end = (int) Lengths.number(cursor);
-        return end < 0 ? end : Math.max(1, end - line);
+        List<List<String>> rows = new ArrayList<>();
+        while (!cursor.done()) {
+            String quote = cursor.sees("'") ? "'" : "\"";
+            cursor.expect(quote);
+            rows.add(Shorthand.parts(cursor.takeUntil(quote)));
+            cursor.skipBlanks();
+        }
+        return new Areas(rows);
     }
 
     private static int count(Cursor cursor) throws SyntaxException {
@@ -76,7 +76,13 @@ final class Columns {
         List<Track> tracks = new ArrayList<>();
         cursor.skipBlanks();
         while (!cursor.done() && !cursor.sees(")")) {
-            tracks.addAll(cursor.take("repeat(") ? repeated() : List.of(track()));
+            if (cursor.take("[")) {
+                for (String name : Shorthand.parts(cursor.takeUntil("]"))) {
+                    names.putIfAbsent(name, tracks.size() + 1);
+                }
+            } else {
+                tracks.addAll(cursor.take("repeat(") ? repeated(tracks.size()) : List.of(track()));
+            }
             cursor.skipBlanks();
         }
         if (tracks.isEmpty()) {
@@ -85,9 +91,10 @@ final class Columns {
         return tracks;
     }
 
-    private List<Track> repeated() throws SyntaxException {
+    private List<Track> repeated(int before) throws SyntaxException {
         cursor.skipBlanks();
         int times = 1;
+        Tracks.Repeat repeat = Tracks.Repeat.ONCE;
         if (cursor.takeWord("auto-fill")) {
             repeat = Tracks.Repeat.FILL;
         } else if (cursor.takeWord("auto-fit")) {
@@ -99,6 +106,9 @@ final class Columns {
         cursor.expect(",");
         List<Track> once = list();
         cursor.expect(")");
+        if (repeat != Tracks.Repeat.ONCE) {
+            again = new Tracks.Again(repeat, before, before + once.size());
+        }
         List<Track> all = new ArrayList<>();
         Collections.nCopies(times, once).forEach(all::addAll);
         return all;

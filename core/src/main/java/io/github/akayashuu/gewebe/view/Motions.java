@@ -25,6 +25,8 @@ final class Motions {
                     Property.COLOR,
                     Property.BACKGROUND_COLOR,
                     Property.BACKGROUND_IMAGE,
+                    Property.BACKGROUND_SIZE,
+                    Property.BACKGROUND_POSITION,
                     Property.BORDER_TOP_COLOR,
                     Property.BORDER_RIGHT_COLOR,
                     Property.BORDER_BOTTOM_COLOR,
@@ -32,6 +34,10 @@ final class Motions {
                     Property.OUTLINE_COLOR,
                     Property.BOX_SHADOW,
                     Property.TEXT_SHADOW);
+
+    static {
+        STILL.addAll(EnumSet.range(Property.FILL, Property.CLIP_PATH));
+    }
 
     enum Change {
         NOTHING,

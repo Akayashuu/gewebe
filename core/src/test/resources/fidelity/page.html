@@ -1,0 +1,37 @@
+<!doctype html>
+<html>
+<head>
+<style>
+html { font: 10px/1.25 block; }
+body { margin: 0; }
+* { box-sizing: border-box; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-bottom: 1px solid; }
+nav { display: flex; gap: 10px; }
+main { max-width: 340px; margin: 0 auto; padding: 12px; }
+h1 { font-size: 20px; margin: 0 0 8px; }
+h2 { font-size: 14px; margin: 14px 0 6px; }
+p { margin: 0 0 8px; }
+ul { margin: 10px 0; padding: 0 0 0 20px; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.card { border: 1px solid; border-radius: 4px; padding: 8px; display: flex; flex-direction: column; gap: 4px; }
+.card footer { display: flex; justify-content: space-between; margin-top: auto; }
+.tag { display: inline-block; padding: 1px 4px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<header><b>Name</b><nav><span>one</span><span>two</span><span>three</span></nav></header>
+<main>
+<h1>A title of the page</h1>
+<p>Some words that explain what the page is for, long enough to need more than one line.</p>
+<h2>Cards</h2>
+<div class="cards">
+<div class="card"><b>First</b><span>short</span><footer><span class="tag">new</span><i>12</i></footer></div>
+<div class="card"><b>Second</b><span>a longer text that wraps</span><footer><span class="tag">old</span><i>3</i></footer></div>
+<div class="card"><b>Third</b><span>middle one</span><footer><span class="tag">new</span><i>450</i></footer></div>
+<div class="card"><b>Fourth</b><span>last</span><footer><span class="tag">old</span><i>7</i></footer></div>
+</div>
+<h2>List</h2>
+<ul><li>one</li><li>two <b>bold</b></li></ul>
+</main>
+</body>
+</html>

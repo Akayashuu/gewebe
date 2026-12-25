@@ -15,10 +15,11 @@
 - **dom** reads markup and keeps the tree. Each change gives the tree a new revision.
 - **sheet** reads style sheets and gives every element its style.
 - **layout** turns the styled tree into fragments: boxes and words with a place.
+- **vector** fills and strokes paths on an array of pixels, in plain Java. **svg** draws with it, and so do the scripts of a `<canvas>`. The result reaches the `Canvas` as pixels, words and images.
 - **paint** walks the fragments and calls a `Canvas`.
 - **view** ties them together. It only styles and lays out again when the revision changed, and only paints again when an animation touches colours or transforms alone.
 
-A `Canvas` has eleven methods: fill, border, shadow, words, picture, and pairs to clip, fade and transform. `raster` implements it with Java2D, `fabric` with the renderer of the game.
+A `Canvas` has fourteen methods: fill, border, ribbon, shadow, words, picture, pixels, density, and pairs to clip, fade and transform. `raster` implements it with Java2D, `fabric` with the renderer of the game.
 
 ## Scripts
 
@@ -30,4 +31,4 @@ A `Canvas` has eleven methods: fill, border, shadow, words, picture, and pairs t
 
 ## In the game
 
-`GameCanvas` draws shapes as triangles in the GUI layer, with a soft edge of one pixel around curves. Gradients are cut along their stops, so they are exact for any number of colours. Clips use the scissor of the window, computed from the transforms of the page.
+`GameCanvas` draws shapes as triangles in the GUI layer, with a soft edge of one pixel around curves. Gradients are cut along their stops, so they are exact for any number of colours. Straight clips use the scissor of the window, computed from the transforms of the page. Rounded clips and group opacity copy the framebuffer first, then mix it back.

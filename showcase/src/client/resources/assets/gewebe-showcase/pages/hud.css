@@ -1,3 +1,4 @@
+*, ::before, ::after { box-sizing: border-box; }
 body { margin: 0; height: 100vh; font-size: 9px; color: #ffffff; text-shadow: 1px 1px 0 #000000a0; }
 p { margin: 0; }
 #compass { position: absolute; left: 50%; top: 8px; width: 200px; height: 20px; margin-left: -100px; overflow: hidden; background: linear-gradient(90deg, transparent, #00000070 25%, #00000070 75%, transparent); }

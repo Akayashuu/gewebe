@@ -14,16 +14,27 @@ import io.github.akayashuu.gewebe.style.Font;
 import io.github.akayashuu.gewebe.style.Gradient;
 import io.github.akayashuu.gewebe.style.Paint;
 import io.github.akayashuu.gewebe.style.Shadows;
+import io.github.akayashuu.gewebe.vector.Sprite;
 import io.github.akayashuu.gewebe.view.View;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.IntFunction;
+import java.util.stream.IntStream;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.util.Window;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
@@ -39,6 +50,10 @@ public final class GameCanvas implements Canvas {
     private static final int PARTS = 4;
     private static final int GL_DEPTH = 0x100;
 
+    private static final double FAR = 3;
+    private static final Snapshots SNAPSHOTS = new Snapshots();
+    private static final Sprites SPRITES = new Sprites();
+
     private enum Shade {
         NONE;
 
@@ -51,12 +66,16 @@ public final class GameCanvas implements Canvas {
     private final GameLetters letters;
     private final Clips clips;
     private final double pixel;
-    private final Deque<Double> fades = new ArrayDeque<>();
+    private final Window window;
+    private final Matrix4f base;
+    private final Deque<Optional<Outline>> cuts = new ArrayDeque<>();
+    private final Deque<Fade> fades = new ArrayDeque<>();
     private final Deque<Matrix> bends = new ArrayDeque<>();
     private double depth;
 
     private GameCanvas(DrawContext context, GameLetters letters) {
-        var window = MinecraftClient.getInstance().getWindow();
+        this.window = MinecraftClient.getInstance().getWindow();
+        this.base = new Matrix4f(context.getMatrices().peek().getPositionMatrix());
         this.context = context;
         this.letters = letters;
         this.clips = new Clips(window);
@@ -67,6 +86,7 @@ public final class GameCanvas implements Canvas {
     public static void draw(DrawContext context, GameLetters letters, View view) {
         context.draw();
         RenderSystem.disableCull();
+        SPRITES.forget();
         view.draw(new GameCanvas(context, letters));
         context.draw();
         RenderSystem.enableCull();
@@ -110,7 +130,7 @@ public final class GameCanvas implements Canvas {
                     return point -> colour;
                 };
         IntFunction<Ink> clear = at -> ink.apply(at).faded(0);
-        Outline inside = inside(outline, stroke);
+        Outline inside = outline.within(stroke.widths());
         List<Point> outer = Contour.of(outline.grown(-soft), steps);
         List<Point> inner = Contour.of(inside.grown(soft), steps);
         Mesh mesh = mesh();
@@ -186,30 +206,128 @@ public final class GameCanvas implements Canvas {
     }
 
     @Override
-    public void clip(Box box) {
+    public void ribbon(List<Point> above, List<Point> below, Colour colour) {
+        Mesh mesh = mesh();
+        Ink full = point -> colour;
+        if (above.size() <= 2) {
+            mesh.ribbon(above, below, full, full);
+            return;
+        }
+        Ink clear = full.faded(0);
+        List<Point> top = nearer(above, below, pixel / 2);
+        List<Point> bottom = nearer(below, above, pixel / 2);
+        mesh.ribbon(top, bottom, full, full);
+        mesh.ribbon(nearer(above, below, -pixel / 2), top, clear, full);
+        mesh.ribbon(bottom, nearer(below, above, -pixel / 2), full, clear);
+    }
+
+    private static List<Point> nearer(List<Point> from, List<Point> to, double distance) {
+        return IntStream.range(0, from.size())
+                .mapToObj(at -> {
+                    Point start = from.get(at);
+                    Point end = to.get(at);
+                    double whole = Math.hypot(end.x() - start.x(), end.y() - start.y());
+                    double share = whole <= distance * 2 ? 0 : distance / whole;
+                    return Contour.between(start, end, share);
+                })
+                .toList();
+    }
+
+    @Override
+    public void pixels(Sprite sprite, Box box) {
         context.draw();
-        clips.enter(bent().around(box));
+        int texture = SPRITES.texture(sprite);
+        Matrix4f place = context.getMatrices().peek().getPositionMatrix();
+        BufferBuilder mesh =
+                Tessellator.getInstance()
+                        .begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE);
+        float left = (float) box.x();
+        float top = (float) box.y();
+        float right = (float) box.right();
+        float bottom = (float) box.bottom();
+        mesh.vertex(place, left, top, (float) depth).texture(0, 0);
+        mesh.vertex(place, left, bottom, (float) depth).texture(0, 1);
+        mesh.vertex(place, right, bottom, (float) depth).texture(1, 1);
+        mesh.vertex(place, right, top, (float) depth).texture(1, 0);
+        RenderSystem.setShader(GameRenderer::getPositionTexProgram);
+        RenderSystem.setShaderTexture(0, texture);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        BufferRenderer.drawWithGlobalProgram(mesh.end());
+    }
+
+    @Override
+    public double density() {
+        return 1 / pixel;
+    }
+
+    @Override
+    public void clip(Outline outline) {
+        context.draw();
+        Matrix bent = bent();
+        clips.enter(bent.around(outline.box()));
+        boolean plain = outline.corners().square() && bent.xy() == 0 && bent.yx() == 0;
+        cuts.push(plain ? Optional.empty() : Optional.of(outline));
+        if (!plain) {
+            SNAPSHOTS.take(window, clips.box());
+        }
     }
 
     @Override
     public void release() {
         context.draw();
+        cuts.pop().ifPresent(outline -> SNAPSHOTS.put(window, base, around(outline)));
         clips.leave();
     }
 
+    private List<Snapshots.Corner> around(Outline outline) {
+        Matrix bent = bent();
+        Box box = outline.box();
+        double soft = pixel / 2;
+        List<Point> near = Contour.of(outline.grown(-soft), Contour.SMOOTH);
+        List<Point> edge = Contour.of(outline.grown(soft), Contour.SMOOTH);
+        Point middle = new Point(box.x() + box.width() / 2, box.y() + box.height() / 2);
+        List<Point> far = edge.stream().map(point -> Contour.between(middle, point, FAR)).toList();
+        List<Snapshots.Corner> corners = new ArrayList<>();
+        for (int at = 0; at < edge.size(); at++) {
+            int after = (at + 1) % edge.size();
+            corners.add(new Snapshots.Corner(bent.apply(edge.get(at)), 1));
+            corners.add(new Snapshots.Corner(bent.apply(edge.get(after)), 1));
+            corners.add(new Snapshots.Corner(bent.apply(near.get(after)), 0));
+            corners.add(new Snapshots.Corner(bent.apply(near.get(at)), 0));
+            corners.add(new Snapshots.Corner(bent.apply(far.get(at)), 1));
+            corners.add(new Snapshots.Corner(bent.apply(far.get(after)), 1));
+            corners.add(new Snapshots.Corner(bent.apply(edge.get(after)), 1));
+            corners.add(new Snapshots.Corner(bent.apply(edge.get(at)), 1));
+        }
+        return corners;
+    }
+
     @Override
-    public void fade(double opacity) {
+    public void fade(double opacity, Box area) {
         context.draw();
-        fades.push(opacity * strength());
-        dim();
+        Box seen = bent().around(area).shared(clips.box());
+        fades.push(new Fade(opacity, seen));
+        SNAPSHOTS.take(window, seen);
     }
 
     @Override
     public void restore() {
         context.draw();
-        fades.pop();
-        dim();
+        Fade fade = fades.pop();
+        Box box = fade.area;
+        float hidden = (float) (1 - fade.opacity);
+        SNAPSHOTS.put(
+                window,
+                base,
+                List.of(
+                        new Snapshots.Corner(new Point(box.x(), box.y()), hidden),
+                        new Snapshots.Corner(new Point(box.x(), box.bottom()), hidden),
+                        new Snapshots.Corner(new Point(box.right(), box.bottom()), hidden),
+                        new Snapshots.Corner(new Point(box.right(), box.y()), hidden)));
     }
+
+    private record Fade(double opacity, Box area) {}
 
     @Override
     public void bend(Matrix matrix) {
@@ -262,15 +380,6 @@ public final class GameCanvas implements Canvas {
         return bends.isEmpty() ? Math.round(place / pixel) * pixel : place;
     }
 
-    private static Outline inside(Outline outline, Stroke stroke) {
-        Edges widths = stroke.widths();
-        double thinnest =
-                Math.min(
-                        Math.min(widths.top(), widths.bottom()),
-                        Math.min(widths.left(), widths.right()));
-        return new Outline(outline.box().within(widths), outline.corners().grown(-thinnest));
-    }
-
     private static List<Colour> around(Stroke stroke) {
         Edges widths = stroke.widths();
         Stroke.Sides colours = stroke.colours();
@@ -301,14 +410,6 @@ public final class GameCanvas implements Canvas {
 
     private Matrix bent() {
         return bends.isEmpty() ? Matrix.NONE : bends.element();
-    }
-
-    private void dim() {
-        RenderSystem.setShaderColor(1, 1, 1, (float) strength());
-    }
-
-    private double strength() {
-        return fades.isEmpty() ? 1 : fades.element();
     }
 
     private Mesh mesh() {

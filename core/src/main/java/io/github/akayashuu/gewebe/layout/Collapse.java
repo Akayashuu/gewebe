@@ -1,6 +1,7 @@
 package io.github.akayashuu.gewebe.layout;
 
 import io.github.akayashuu.gewebe.dom.Element;
+import io.github.akayashuu.gewebe.geometry.Edges;
 import io.github.akayashuu.gewebe.style.Colour;
 import io.github.akayashuu.gewebe.style.Keyword;
 import io.github.akayashuu.gewebe.style.Length;
@@ -21,35 +22,65 @@ final class Collapse {
     private static final Set<Keyword> AROUND =
             EnumSet.of(Keyword.TABLE, Keyword.TABLE_ROW_GROUP, Keyword.TABLE_ROW);
 
+    private static final List<Keyword> HEAVY =
+            List.of(
+                    Keyword.INSET,
+                    Keyword.GROOVE,
+                    Keyword.OUTSET,
+                    Keyword.RIDGE,
+                    Keyword.DOTTED,
+                    Keyword.DASHED,
+                    Keyword.SOLID,
+                    Keyword.DOUBLE);
+
     private enum Side {
-        TOP(Property.BORDER_TOP_WIDTH, Property.BORDER_TOP_COLOR),
-        RIGHT(Property.BORDER_RIGHT_WIDTH, Property.BORDER_RIGHT_COLOR),
-        BOTTOM(Property.BORDER_BOTTOM_WIDTH, Property.BORDER_BOTTOM_COLOR),
-        LEFT(Property.BORDER_LEFT_WIDTH, Property.BORDER_LEFT_COLOR);
+        TOP(Property.BORDER_TOP_WIDTH, Property.BORDER_TOP_STYLE, Property.BORDER_TOP_COLOR),
+        RIGHT(
+                Property.BORDER_RIGHT_WIDTH,
+                Property.BORDER_RIGHT_STYLE,
+                Property.BORDER_RIGHT_COLOR),
+        BOTTOM(
+                Property.BORDER_BOTTOM_WIDTH,
+                Property.BORDER_BOTTOM_STYLE,
+                Property.BORDER_BOTTOM_COLOR),
+        LEFT(Property.BORDER_LEFT_WIDTH, Property.BORDER_LEFT_STYLE, Property.BORDER_LEFT_COLOR);
 
         private final Property width;
+        private final Property line;
         private final Property colour;
 
-        Side(Property width, Property colour) {
+        Side(Property width, Property line, Property colour) {
             this.width = width;
+            this.line = line;
             this.colour = colour;
         }
 
         Edge of(Style style) {
-            return new Edge(style.length(width).within(0, 0), style.colour(colour));
+            Edges border = style.border();
+            double wide =
+                    switch (this) {
+                        case TOP -> border.top();
+                        case RIGHT -> border.right();
+                        case BOTTOM -> border.bottom();
+                        case LEFT -> border.left();
+                    };
+            return new Edge(wide, style.keyword(line), style.colour(colour));
         }
 
         void put(Edge edge, Map<Property, Value> changes) {
             changes.put(width, Length.pixels(edge.width));
+            changes.put(line, edge.line);
             changes.put(colour, edge.colour);
         }
     }
 
-    private record Edge(double width, Colour colour) {
-        private static final Edge NONE = new Edge(0, Colour.CLEAR);
+    private record Edge(double width, Keyword line, Colour colour) {
+        private static final Edge NONE = new Edge(0, Keyword.NONE, Colour.CLEAR);
 
         Edge or(Edge other) {
-            return other.width > width ? other : this;
+            boolean heavier =
+                    other.width == width && HEAVY.indexOf(other.line) > HEAVY.indexOf(line);
+            return other.width > width || heavier ? other : this;
         }
     }
 

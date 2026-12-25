@@ -41,8 +41,9 @@ final class TableTest {
     void leavesSpaceBetweenCellsThatKeepTheirBorders() throws SyntaxException {
         View view = view(FOUR, "td { border: 1px solid red } table { border-spacing: 4px }");
 
+        assertThat(box(view, "#a").x()).isEqualTo(4);
         assertThat(box(view, "#a").width()).isEqualTo(12);
-        assertThat(box(view, "#b").x()).isEqualTo(16);
+        assertThat(box(view, "#b").x()).isEqualTo(20);
     }
 
     @Test

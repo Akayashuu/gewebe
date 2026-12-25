@@ -218,6 +218,11 @@ public final class Markup {
         while (closes.contains(open.tag())) {
             leave();
         }
+        if (element.tag().equals("tr") && open.tag().equals("table")) {
+            Element group = Element.of("tbody");
+            open.append(group);
+            open = group;
+        }
         open.append(element);
         if (!closed) {
             open = element;

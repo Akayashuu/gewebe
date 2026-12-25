@@ -3,6 +3,7 @@ package io.github.akayashuu.gewebe.raster;
 import io.github.akayashuu.gewebe.geometry.Box;
 import io.github.akayashuu.gewebe.geometry.Edges;
 import io.github.akayashuu.gewebe.geometry.Matrix;
+import io.github.akayashuu.gewebe.geometry.Point;
 import io.github.akayashuu.gewebe.geometry.Size;
 import io.github.akayashuu.gewebe.paint.Canvas;
 import io.github.akayashuu.gewebe.paint.Outline;
@@ -13,10 +14,10 @@ import io.github.akayashuu.gewebe.style.Font;
 import io.github.akayashuu.gewebe.style.Gradient;
 import io.github.akayashuu.gewebe.style.Paint;
 import io.github.akayashuu.gewebe.style.Shadows;
-import java.awt.AlphaComposite;
+import io.github.akayashuu.gewebe.vector.Sprite;
 import java.awt.Color;
-import java.awt.Composite;
 import java.awt.Graphics2D;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.font.LineMetrics;
@@ -26,8 +27,10 @@ import java.awt.image.BufferedImage;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 /** A canvas that draws into an image, several image pixels for one interface pixel. */
 public final class ImageCanvas implements Canvas {
@@ -38,8 +41,8 @@ public final class ImageCanvas implements Canvas {
     private final Pixels pixels;
     private final Graphics2D pen;
     private final Letters letters;
-    private final Deque<Shape> clips = new ArrayDeque<>();
-    private final Deque<Composite> fades = new ArrayDeque<>();
+    private final Deque<Clip> clips = new ArrayDeque<>();
+    private final Deque<Carving> fades = new ArrayDeque<>();
     private final Deque<AffineTransform> bends = new ArrayDeque<>();
     private final Map<java.awt.Font, LineMetrics> lines = new HashMap<>();
     private boolean smooth = true;
@@ -107,7 +110,7 @@ public final class ImageCanvas implements Canvas {
             ring(outline, stroke.widths());
             return;
         }
-        smooth(true);
+        smooth(!(outline.corners().square() && sharp(outline.box())));
         for (Shapes.Side side : Shapes.Side.values()) {
             Colour colour = side.colour(stroke);
             if (side.width(stroke) > 0 && !colour.invisible()) {
@@ -115,6 +118,13 @@ public final class ImageCanvas implements Canvas {
                 pen.fill(Shapes.side(outline, stroke, side));
             }
         }
+    }
+
+    @Override
+    public void ribbon(List<Point> above, List<Point> below, Colour colour) {
+        smooth(true);
+        pen.setPaint(color(colour));
+        pen.fill(Shapes.ribbon(above, below));
     }
 
     private void ring(Outline outline, Edges widths) {
@@ -154,7 +164,7 @@ public final class ImageCanvas implements Canvas {
     }
 
     private void curved(Outline outline, Edges widths) {
-        Outline inner = Shapes.within(outline, widths);
+        Outline inner = outline.within(widths);
         Optional<Box> band = band(outline, inner.box());
         boolean plain =
                 band.isPresent()
@@ -265,29 +275,72 @@ public final class ImageCanvas implements Canvas {
     }
 
     @Override
-    public void clip(Box box) {
-        Shape before = pen.getClip();
-        clips.push(before == null ? everything() : before);
-        pen.clip(new Rectangle2D.Double(box.x(), box.y(), box.width(), box.height()));
+    public void pixels(Sprite sprite, Box box) {
+        AffineTransform place = AffineTransform.getTranslateInstance(box.x(), box.y());
+        place.scale(box.width() / sprite.width(), box.height() / sprite.height());
+        pen.setRenderingHint(
+                RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+        pen.drawImage(Pixels.image(sprite), place, null);
+        pen.setRenderingHint(
+                RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
     }
+
+    @Override
+    public double density() {
+        return scale;
+    }
+
+    @Override
+    public void clip(Outline wanted) {
+        Outline outline = snapped(wanted);
+        Shape before = pen.getClip();
+        Shape all = before == null ? everything() : before;
+        clips.push(new Clip(all, outline.corners().square() ? null : carving(outline)));
+        pen.clip(Shapes.of(Outline.square(outline.box())));
+    }
+
+    private Carving carving(Outline outline) {
+        AffineTransform place = pen.getTransform();
+        List<Box> spots = bends.isEmpty() ? Shapes.rounded(outline) : List.of(outline.box());
+        List<Rectangle> places =
+                spots.stream()
+                        .map(spot -> Shapes.of(Outline.square(spot)))
+                        .map(spot -> place.createTransformedShape(spot).getBounds())
+                        .toList();
+        return new Carving(image, place.createTransformedShape(Shapes.of(outline)), places);
+    }
+
+    private record Clip(Shape before, @Nullable Carving carving) {}
 
     @Override
     public void release() {
-        pen.setClip(clips.pop());
+        Clip clip = clips.pop();
+        Carving carving = clip.carving;
+        if (carving != null) {
+            carving.finish();
+        }
+        pen.setClip(clip.before);
     }
 
     @Override
-    public void fade(double opacity) {
-        Composite before = pen.getComposite();
-        fades.push(before);
-        float above = before instanceof AlphaComposite alpha ? alpha.getAlpha() : 1;
-        pen.setComposite(
-                AlphaComposite.getInstance(AlphaComposite.SRC_OVER, above * (float) opacity));
+    public void fade(double opacity, Box area) {
+        Shape kept = pen.getTransform().createTransformedShape(Shapes.of(Outline.square(area)));
+        Rectangle place = kept.getBounds();
+        Shape clip = pen.getClip();
+        if (clip != null) {
+            place = place.intersection(outside(clip));
+        }
+        fades.push(new Carving(image, place, List.of(place)).faded(opacity));
+    }
+
+    private Rectangle outside(Shape clip) {
+        return pen.getTransform().createTransformedShape(clip).getBounds();
     }
 
     @Override
     public void restore() {
-        pen.setComposite(fades.pop());
+        fades.pop().finish();
     }
 
     @Override

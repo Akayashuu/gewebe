@@ -2,6 +2,7 @@ plugins {
     id("gewebe.java")
     `java-library`
     `maven-publish`
+    signing
 }
 
 java {
@@ -19,6 +20,12 @@ tasks.withType<Javadoc>().configureEach {
 }
 
 publishing {
+    repositories {
+        maven {
+            name = "bundle"
+            url = uri(rootProject.layout.buildDirectory.dir("bundle"))
+        }
+    }
     publications {
         register<MavenPublication>("library") {
             from(components["java"])
@@ -40,9 +47,18 @@ publishing {
                 developers {
                     developer {
                         id = "Akayashuu"
+                        name = "Akayashuu"
+                        url = "https://github.com/Akayashuu"
                     }
                 }
             }
         }
     }
+}
+
+signing {
+    val key = providers.environmentVariable("SIGNING_KEY").orNull
+    isRequired = key != null
+    useInMemoryPgpKeys(key, providers.environmentVariable("SIGNING_PASSWORD").orNull)
+    sign(publishing.publications)
 }

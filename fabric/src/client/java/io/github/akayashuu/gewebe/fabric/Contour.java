@@ -6,6 +6,7 @@ import io.github.akayashuu.gewebe.paint.Outline;
 import io.github.akayashuu.gewebe.style.Corners;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.ToDoubleFunction;
 
 final class Contour {
     static final int CORNERS = 4;
@@ -61,6 +62,17 @@ final class Contour {
             }
         }
         return kept;
+    }
+
+    static List<Point> within(List<Point> polygon, Box box) {
+        List<Point> right = cut(polygon, heights(polygon, point -> point.x() - box.x()));
+        List<Point> left = cut(right, heights(right, point -> box.right() - point.x()));
+        List<Point> under = cut(left, heights(left, point -> point.y() - box.y()));
+        return cut(under, heights(under, point -> box.bottom() - point.y()));
+    }
+
+    private static double[] heights(List<Point> points, ToDoubleFunction<Point> height) {
+        return points.stream().mapToDouble(height).toArray();
     }
 
     static Point between(Point from, Point to, double share) {

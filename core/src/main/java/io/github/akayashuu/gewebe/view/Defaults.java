@@ -30,7 +30,7 @@ final class Defaults {
             ol { list-style-type: decimal; }
             li { display: list-item; }
             dd, blockquote { margin-left: 16px; }
-            img { display: inline-block; }
+            img, svg, canvas { display: inline-block; }
             table { display: table; border-spacing: 2px; }
             thead, tbody, tfoot { display: table-row-group; }
             tr { display: table-row; }
@@ -38,6 +38,9 @@ final class Defaults {
             caption, th { text-align: center; }
             fieldset { border: 1px solid gray; padding: 4px; }
             button, input, select, textarea, progress, meter { display: inline-block; }
+            button, input, select, textarea, progress, meter, dialog, select::picker {
+                box-sizing: border-box;
+            }
             button, input[type=button], input[type=submit], input[type=reset] {
                 width: auto; text-align: center; padding: 3px 6px; cursor: pointer;
             }
@@ -65,6 +68,7 @@ final class Defaults {
             progress, meter {
                 width: 100px; height: 6px; background: #80808060; vertical-align: middle;
             }
+            button, select, option, summary { user-select: none; }
             label, summary { cursor: pointer; }
             :disabled { cursor: not-allowed; opacity: 0.5; }
             details:not([open]) > :not(summary) { display: none; }

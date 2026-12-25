@@ -5,6 +5,7 @@ import io.github.akayashuu.gewebe.geometry.Box;
 import io.github.akayashuu.gewebe.geometry.Point;
 import io.github.akayashuu.gewebe.geometry.Size;
 import io.github.akayashuu.gewebe.layout.Fragment;
+import io.github.akayashuu.gewebe.layout.Measures;
 import io.github.akayashuu.gewebe.paint.Canvas;
 import io.github.akayashuu.gewebe.paint.Painter;
 import io.github.akayashuu.gewebe.sheet.Selector;
@@ -13,6 +14,7 @@ import io.github.akayashuu.gewebe.source.SyntaxException;
 import io.github.akayashuu.gewebe.style.Keyword;
 import io.github.akayashuu.gewebe.style.Property;
 import io.github.akayashuu.gewebe.style.Style;
+import io.github.akayashuu.gewebe.vector.Easel;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -23,8 +25,8 @@ public final class View implements Stage {
     private final Scene scene;
     private final Focus focus;
     private final Actions actions;
-    private final Editor editor;
     private final Pointer pointer;
+    private final Grip grip;
     private final Keyboard keyboard;
 
     /** Shows the tree in an interface of this size. */
@@ -32,9 +34,11 @@ public final class View implements Stage {
         this.scene = new Scene(root, sheets, surroundings.measures(), size);
         this.focus = new Focus(scene);
         this.actions = new Actions(scene, focus);
-        this.editor = new Editor(scene, surroundings.clipboard());
-        this.pointer = new Pointer(scene, focus, actions, editor);
-        this.keyboard = new Keyboard(scene, focus, actions, editor);
+        this.grip = new Grip(scene, surroundings.clipboard());
+        Editor editor = new Editor(scene, surroundings.clipboard());
+        Hands hands = new Hands(focus, actions, editor, grip);
+        this.pointer = new Pointer(scene, hands);
+        this.keyboard = new Keyboard(scene, hands);
         root.descendants().stream()
                 .filter(element -> element.has("autofocus"))
                 .findFirst()
@@ -111,7 +115,35 @@ public final class View implements Stage {
 
     /** Draws the interface. */
     public void draw(Canvas canvas) {
-        new Painter(canvas, scene.measures()).draw(scene.current(), Point.ZERO);
+        Fragment page = scene.current();
+        new Painter(canvas, scene.measures(), scene.gallery())
+                .marking(grip.marks())
+                .draw(page, Point.ZERO);
+    }
+
+    /** What scripts draw on this canvas. */
+    public Easel easel(Element canvas) {
+        return scene.gallery().easel(canvas);
+    }
+
+    /** What measures the words and the images of this view. */
+    public Measures measures() {
+        return scene.measures();
+    }
+
+    /** The words selected outside fields. */
+    public String selected() {
+        return grip.words();
+    }
+
+    /** Selects the words written inside an element. */
+    public void select(Element element) {
+        grip.take(element);
+    }
+
+    /** Selects nothing. */
+    public void unselect() {
+        grip.clear();
     }
 
     /** Moves the pointer. */

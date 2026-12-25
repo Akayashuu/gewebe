@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<head>
+<style>
+html { font: 10px/1.25 block; }
+body { margin: 0; }
+p { margin: 10px 0; }
+.pad { padding: 1px; }
+.neg { margin-top: -5px; }
+.big { margin: 20px 0; }
+.cut { overflow: hidden; }
+</style>
+</head>
+<body>
+<div><p>one</p><p>two</p></div>
+<div class="pad"><p>one</p></div>
+<div class="big"><p>one</p></div>
+<div class="big"><div class="big"><p class="big">deep</p></div></div>
+<p>between</p>
+<div class="cut"><p>held</p></div>
+<div><p class="neg">up</p></div>
+<p></p>
+<div class="big"></div>
+<p>after nothing</p>
+<div style="height: 30px"><p>fixed</p></div>
+<div style="min-height: 40px"><p>least</p></div>
+<p style="margin-bottom: -4px">pulls</p>
+<p>next</p>
+<div style="display: flex"><p>item</p></div>
+<div style="display: inline-block"><p>atom</p></div>
+<ul style="padding: 0; margin: 10px 0"><li style="margin: 5px 0">a</li><li style="margin: 5px 0">b</li></ul>
+</body>
+</html>

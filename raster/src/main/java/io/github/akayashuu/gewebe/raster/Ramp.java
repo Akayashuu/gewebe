@@ -6,6 +6,7 @@ import io.github.akayashuu.gewebe.style.Gradient;
 final class Ramp implements Tint {
     private static final double UPRIGHT = 90;
     private static final double FLAT = 1e-9;
+    private static final double LEAST = 0.001;
     private static final int STEPS = 1024;
 
     private final int[] colours;
@@ -18,13 +19,15 @@ final class Ramp implements Tint {
     Ramp(Box box, Gradient gradient, int[] colours) {
         this.colours = colours;
         this.round = gradient.shape() == Gradient.Shape.RADIAL;
-        this.middleX = box.x() + box.width() / 2;
-        this.middleY = box.y() + box.height() / 2;
         if (round) {
-            double reach = Math.sqrt(2) / 2;
-            this.across = 1 / (Math.max(1, box.width()) * reach);
-            this.down = 1 / (Math.max(1, box.height()) * reach);
+            Gradient.Reach reach = gradient.reach(box.size());
+            this.middleX = box.x() + reach.x();
+            this.middleY = box.y() + reach.y();
+            this.across = 1 / Math.max(LEAST, reach.across());
+            this.down = 1 / Math.max(LEAST, reach.down());
         } else {
+            this.middleX = box.x() + box.width() / 2;
+            this.middleY = box.y() + box.height() / 2;
             double angle = Math.toRadians(gradient.degrees() - UPRIGHT);
             double right = Math.cos(angle);
             double under = Math.sin(angle);

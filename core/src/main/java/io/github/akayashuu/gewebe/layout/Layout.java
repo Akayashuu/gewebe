@@ -17,6 +17,8 @@ import io.github.akayashuu.gewebe.style.Length;
 import io.github.akayashuu.gewebe.style.Property;
 import io.github.akayashuu.gewebe.style.Style;
 import io.github.akayashuu.gewebe.style.Transform;
+import io.github.akayashuu.gewebe.svg.Svg;
+import io.github.akayashuu.gewebe.vector.Written;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -31,6 +33,7 @@ import org.jspecify.annotations.Nullable;
 public final class Layout {
     record Request(Element element, Size space, Size fixed) {}
 
+    private static final Size CANVAS = new Size(300, 150);
     private final Map<Element, Style> styles;
     private final Measures measures;
     private final Widths widths = new Widths(this);
@@ -93,6 +96,10 @@ public final class Layout {
                 : style;
     }
 
+    boolean loose() {
+        return !loose.isEmpty();
+    }
+
     boolean holds(Keyword position) {
         return loose.contains(position);
     }
@@ -105,8 +112,24 @@ public final class Layout {
         return measures.wide(words, style);
     }
 
-    Size natural(Element image) {
-        return measures.picture(image.attribute("src").orElse(""));
+    Size natural(Element element) {
+        return switch (element.role()) {
+            case DRAWING -> Svg.natural(element);
+            case CANVAS -> canvas(element);
+            default -> measures.picture(element.attribute("src").orElse(""));
+        };
+    }
+
+    /** The size of what is drawn on a canvas, whatever the size of its box. */
+    public static Size canvas(Element element) {
+        return new Size(
+                pixels(element, "width", CANVAS.width()),
+                pixels(element, "height", CANVAS.height()));
+    }
+
+    private static double pixels(Element element, String name, double otherwise) {
+        List<Double> written = Written.numbers(element.attribute(name).orElse(""));
+        return written.isEmpty() || written.getFirst() < 0 ? otherwise : written.getFirst();
     }
 
     List<Node> nodes(Element element) {
@@ -181,7 +204,7 @@ public final class Layout {
 
     boolean solid(Element element) {
         Role role = element.role();
-        return role == Role.IMAGE || role.ticked() || role == Role.RANGE || role == Role.PROGRESS;
+        return role.replaced() || role.ticked() || role == Role.RANGE || role == Role.PROGRESS;
     }
 
     Fragment lay(Request request) {
@@ -210,7 +233,8 @@ public final class Layout {
         if (style.keyword(Property.DISPLAY) == Keyword.LIST_ITEM) {
             Marks.put(this, element, style, whole);
         }
-        double tall = Double.isNaN(height) ? tallness(style, space, whole.height()) : height;
+        double tall =
+                Double.isNaN(height) ? Extents.tallness(style, space, whole.height()) : height;
         Size size = new Size(width, tall);
         pin(element, style, size, whole);
         return new Fragment(element, style, new Box(0, 0, width, tall), whole.inside());
@@ -222,7 +246,6 @@ public final class Layout {
             return;
         }
         Box area = new Box(0, 0, size.width(), size.height()).within(style.border());
-        Edges inset = style.inset(size.width());
         List<Element> loose = new ArrayList<>();
         Overlays.gather(this, element, Keyword.ABSOLUTE, loose);
         if (loose.isEmpty()) {
@@ -236,8 +259,14 @@ public final class Layout {
                     laid.box(parent)
                             .filter(box -> parent != element)
                             .map(box -> new Point(box.x(), box.y()))
-                            .orElse(new Point(inset.left(), inset.top()));
-            content.add(Pins.pinned(this, child, area, corner));
+                            .orElse(Point.ZERO);
+            Edges within = style(parent).inset(size.width());
+            Point spot = known(child).spot();
+            Point usual =
+                    new Point(
+                            corner.x() + within.left() + spot.x(),
+                            corner.y() + within.top() + spot.y());
+            content.add(Pins.pinned(this, child, area, usual));
         }
     }
 
@@ -252,17 +281,18 @@ public final class Layout {
         if (!Double.isNaN(request.fixed.width())) {
             return request.fixed.width();
         }
-        double written = style.length(Property.WIDTH).within(space);
+        double written = Extents.wide(style, space);
         double free = Math.max(0, space - style.margin(space).horizontal());
         boolean table = style.keyword(Property.DISPLAY) == Keyword.TABLE;
-        boolean fits = solid(request.element) || table;
+        boolean loose = request.element.role() == Role.DRAWING && !Svg.sized(request.element);
+        boolean fits = (solid(request.element) && !loose) || table;
         double automatic = fits ? widths.fit(request.element, space) : free;
         double ratio = ratio(request.element, style);
-        double tall = style.length(Property.HEIGHT).within(request.space.height());
+        double tall = Extents.tall(style, request.space);
         if (ratio > 0 && !Double.isNaN(tall)) {
             automatic = tall * ratio;
         }
-        double wanted = wideness(style, space, Double.isNaN(written) ? automatic : written);
+        double wanted = Extents.wideness(style, space, Double.isNaN(written) ? automatic : written);
         return table ? widths.around(request.element, wanted) : wanted;
     }
 
@@ -270,33 +300,21 @@ public final class Layout {
         if (!Double.isNaN(request.fixed.height())) {
             return request.fixed.height();
         }
-        double wanted = style.length(Property.HEIGHT).within(request.space.height());
+        double wanted = Extents.tall(style, request.space);
         double ratio = ratio(request.element, style);
         if (Double.isNaN(wanted) && ratio > 0) {
             wanted = width / ratio;
         }
-        return Double.isNaN(wanted) ? wanted : tallness(style, request.space, wanted);
+        return Double.isNaN(wanted) ? wanted : Extents.tallness(style, request.space, wanted);
     }
 
     double ratio(Element element, Style style) {
         double written = style.amount(Property.ASPECT_RATIO);
-        if (written > 0 || element.role() != Role.IMAGE) {
+        if (written > 0 || !element.role().replaced()) {
             return written;
         }
         Size natural = natural(element);
         return natural.width() / Math.max(1, natural.height());
-    }
-
-    static double wideness(Style style, double space, double width) {
-        double most = style.length(Property.MAX_WIDTH).within(space, Double.MAX_VALUE);
-        double least = style.length(Property.MIN_WIDTH).within(space, 0);
-        return Math.max(least, Math.min(most, width));
-    }
-
-    static double tallness(Style style, Size space, double height) {
-        double most = style.length(Property.MAX_HEIGHT).within(space.height(), Double.MAX_VALUE);
-        double least = style.length(Property.MIN_HEIGHT).within(space.height(), 0);
-        return Math.max(least, Math.min(most, height));
     }
 
     static boolean open(Element element) {

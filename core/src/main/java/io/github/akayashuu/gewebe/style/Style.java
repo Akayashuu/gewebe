@@ -30,6 +30,13 @@ public final class Style {
                     Property.BORDER_BOTTOM_WIDTH,
                     Property.BORDER_LEFT_WIDTH);
 
+    private static final List<Property> LINES =
+            List.of(
+                    Property.BORDER_TOP_STYLE,
+                    Property.BORDER_RIGHT_STYLE,
+                    Property.BORDER_BOTTOM_STYLE,
+                    Property.BORDER_LEFT_STYLE);
+
     private final Map<Property, Value> values;
     private @Nullable Sides margin;
     private @Nullable Sides padding;
@@ -150,10 +157,28 @@ public final class Style {
     public Edges border() {
         Edges known = border;
         if (known == null) {
-            known = sides(BORDER).in(0);
+            known = new Edges(lined(0), lined(1), lined(2), lined(LINES.size() - 1));
             border = known;
         }
         return known;
+    }
+
+    private double lined(int side) {
+        Keyword line = keyword(LINES.get(side));
+        boolean drawn = line != Keyword.NONE && line != Keyword.HIDDEN;
+        return drawn ? length(BORDER.get(side)).within(0, 0) : 0;
+    }
+
+    /** The thickness of the line around the border. */
+    public double outline() {
+        return keyword(Property.OUTLINE_STYLE) == Keyword.NONE
+                ? 0
+                : length(Property.OUTLINE_WIDTH).within(0, 0);
+    }
+
+    /** Whether the written sizes count the padding and the border. */
+    public boolean whole() {
+        return keyword(Property.BOX_SIZING) == Keyword.BORDER_BOX;
     }
 
     /** The border and the padding together. */

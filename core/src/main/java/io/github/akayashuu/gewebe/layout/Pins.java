@@ -34,13 +34,10 @@ final class Pins {
         double top = style.length(Property.TOP).within(parent.height());
         double bottom = style.length(Property.BOTTOM).within(parent.height());
         double width = width(layout, element, parent, left + right + margin.horizontal());
-        double height =
-                style.length(Property.HEIGHT)
-                        .within(
-                                parent.height(),
-                                style.amount(Property.ASPECT_RATIO) > 0
-                                        ? Double.NaN
-                                        : parent.height() - top - bottom - margin.vertical());
+        double height = Extents.tall(style, parent);
+        if (Double.isNaN(height) && style.amount(Property.ASPECT_RATIO) <= 0) {
+            height = parent.height() - top - bottom - margin.vertical();
+        }
         Fragment laid = layout.lay(new Layout.Request(element, parent, new Size(width, height)));
         double freeAcross = parent.width() - laid.box().width();
         double freeDown = parent.height() - laid.box().height();
@@ -57,13 +54,13 @@ final class Pins {
 
     private static double width(Layout layout, Element element, Size parent, double taken) {
         Style style = layout.style(element);
-        double written = style.length(Property.WIDTH).within(parent.width());
+        double written = Extents.wide(style, parent.width());
         double between = Math.max(0, parent.width() - taken);
         double free =
                 Double.isNaN(between) || layout.solid(element)
                         ? layout.widths().fit(element, parent.width())
                         : between;
-        return Layout.wideness(style, parent.width(), Double.isNaN(written) ? free : written);
+        return Extents.wideness(style, parent.width(), Double.isNaN(written) ? free : written);
     }
 
     private static double start(double near, double far) {

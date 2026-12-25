@@ -2,6 +2,7 @@ package io.github.akayashuu.gewebe.layout;
 
 import io.github.akayashuu.gewebe.dom.Element;
 import io.github.akayashuu.gewebe.dom.Node;
+import io.github.akayashuu.gewebe.geometry.Point;
 import io.github.akayashuu.gewebe.geometry.Size;
 import io.github.akayashuu.gewebe.style.Property;
 import io.github.akayashuu.gewebe.style.Style;
@@ -27,6 +28,7 @@ final class Known {
     private @Nullable List<Cells.Cell> cells;
     private @Nullable Lines measured;
     private double least = Double.NaN;
+    private Point spot = Point.ZERO;
 
     Known(Element element, Style style) {
         this.element = element;
@@ -39,6 +41,14 @@ final class Known {
 
     Element element() {
         return element;
+    }
+
+    Point spot() {
+        return spot;
+    }
+
+    void spot(Point found) {
+        spot = found;
     }
 
     Style style() {

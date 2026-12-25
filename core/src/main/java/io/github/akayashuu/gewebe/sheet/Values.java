@@ -5,10 +5,14 @@ import io.github.akayashuu.gewebe.source.SyntaxException;
 import io.github.akayashuu.gewebe.style.Amount;
 import io.github.akayashuu.gewebe.style.Keyword;
 import io.github.akayashuu.gewebe.style.Length;
+import io.github.akayashuu.gewebe.style.Many;
+import io.github.akayashuu.gewebe.style.Picture;
 import io.github.akayashuu.gewebe.style.Property;
 import io.github.akayashuu.gewebe.style.Value;
 import io.github.akayashuu.gewebe.style.Words;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
@@ -50,13 +54,20 @@ final class Values {
             case RATIO -> ratio(cursor);
             case AMOUNT -> amount(cursor);
             case COLOUR -> colour(cursor);
-            case IMAGE -> Fills.image(cursor);
+            case INK -> ink(cursor);
+            case MEASURE -> Lengths.loose(cursor, scale);
+            case DASHES -> dashes(cursor, scale);
+            case IMAGES -> Backdrops.images(cursor, scale);
+            case SIZES -> Backdrops.sizes(cursor, scale);
+            case PLACES -> Backdrops.places(cursor, scale);
+            case REPEATS -> Backdrops.repeats(cursor);
             case SHADOW -> Fills.shadows(cursor, scale);
             case LINE -> line(cursor, scale);
             case WEIGHT -> weight(cursor);
             case FAMILY -> family(cursor);
             case TRACKS -> Columns.read(cursor, scale);
             case PLACEMENT -> Columns.placement(cursor);
+            case AREAS -> Columns.areas(cursor);
             case TRANSFORM -> Transforms.read(cursor, scale);
             case TRANSITION -> Movements.transitions(cursor);
             case ANIMATION -> Movements.animations(cursor);
@@ -77,6 +88,27 @@ final class Values {
         return cursor.takeWord("currentcolor") || cursor.takeWord("currentColor")
                 ? Keyword.AUTO
                 : Colours.read(cursor);
+    }
+
+    private static Value ink(Cursor cursor) throws SyntaxException {
+        if (cursor.takeWord("none")) {
+            return Keyword.NONE;
+        }
+        return cursor.take("url(")
+                ? new Picture(Fills.bare(cursor.takeUntil(")")))
+                : colour(cursor);
+    }
+
+    private static Value dashes(Cursor cursor, Scale scale) throws SyntaxException {
+        if (cursor.takeWord("none")) {
+            return Keyword.NONE;
+        }
+        List<Value> lengths = new ArrayList<>();
+        while (!cursor.done()) {
+            lengths.add(Lengths.loose(cursor, scale));
+            cursor.takeWhile(letter -> letter == ',' || Character.isWhitespace(letter));
+        }
+        return new Many(lengths);
     }
 
     private static Value ratio(Cursor cursor) throws SyntaxException {

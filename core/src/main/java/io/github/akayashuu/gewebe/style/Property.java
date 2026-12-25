@@ -26,6 +26,8 @@ public enum Property {
     WIDTH(Syntax.LENGTH, "auto"),
     /** The height. */
     HEIGHT(Syntax.LENGTH, "auto"),
+    /** Whether the written sizes count the padding and the border. */
+    BOX_SIZING("content-box border-box"),
     /** The smallest width. */
     MIN_WIDTH(Syntax.LENGTH, "auto"),
     /** The smallest height. */
@@ -53,13 +55,21 @@ public enum Property {
     /** The space at the left of the content. */
     PADDING_LEFT(Syntax.LENGTH, "0"),
     /** The thickness of the top border. */
-    BORDER_TOP_WIDTH(Syntax.LENGTH, "0"),
+    BORDER_TOP_WIDTH(Syntax.LENGTH, "3px"),
     /** The thickness of the right border. */
-    BORDER_RIGHT_WIDTH(Syntax.LENGTH, "0"),
+    BORDER_RIGHT_WIDTH(Syntax.LENGTH, "3px"),
     /** The thickness of the bottom border. */
-    BORDER_BOTTOM_WIDTH(Syntax.LENGTH, "0"),
+    BORDER_BOTTOM_WIDTH(Syntax.LENGTH, "3px"),
     /** The thickness of the left border. */
-    BORDER_LEFT_WIDTH(Syntax.LENGTH, "0"),
+    BORDER_LEFT_WIDTH(Syntax.LENGTH, "3px"),
+    /** The kind of line of the top border. */
+    BORDER_TOP_STYLE("none hidden solid dashed dotted double groove ridge inset outset"),
+    /** The kind of line of the right border. */
+    BORDER_RIGHT_STYLE("none hidden solid dashed dotted double groove ridge inset outset"),
+    /** The kind of line of the bottom border. */
+    BORDER_BOTTOM_STYLE("none hidden solid dashed dotted double groove ridge inset outset"),
+    /** The kind of line of the left border. */
+    BORDER_LEFT_STYLE("none hidden solid dashed dotted double groove ridge inset outset"),
     /** The colour of the top border. */
     BORDER_TOP_COLOR(Syntax.COLOUR, "currentcolor"),
     /** The colour of the right border. */
@@ -77,7 +87,9 @@ public enum Property {
     /** How round the bottom left corner is. */
     BORDER_BOTTOM_LEFT_RADIUS(Syntax.LENGTH, "0"),
     /** The thickness of the line around the border. */
-    OUTLINE_WIDTH(Syntax.LENGTH, "0"),
+    OUTLINE_WIDTH(Syntax.LENGTH, "3px"),
+    /** The kind of line around the border. */
+    OUTLINE_STYLE("none solid dashed dotted double groove ridge inset outset auto"),
     /** The colour of the line around the border. */
     OUTLINE_COLOR(Syntax.COLOUR, "currentcolor"),
     /** The space between the border and the line around it. */
@@ -116,22 +128,34 @@ public enum Property {
     GRID_TEMPLATE_ROWS(Syntax.TRACKS, "none"),
     /** The rows of a grid nothing was written about. */
     GRID_AUTO_ROWS(Syntax.TRACKS, "auto"),
-    /** The columns the item covers. */
-    GRID_COLUMN(Syntax.PLACEMENT, "auto"),
-    /** The rows the item covers. */
-    GRID_ROW(Syntax.PLACEMENT, "auto"),
+    /** The columns of a grid nothing was written about. */
+    GRID_AUTO_COLUMNS(Syntax.TRACKS, "auto"),
+    /** The names of the parts of a grid. */
+    GRID_TEMPLATE_AREAS(Syntax.AREAS, "none"),
+    /** Which way the items of a grid follow each other. */
+    GRID_AUTO_FLOW("row column row-dense column-dense"),
+    /** The column line the item starts from. */
+    GRID_COLUMN_START(Syntax.PLACEMENT, "auto"),
+    /** The column line the item goes to. */
+    GRID_COLUMN_END(Syntax.PLACEMENT, "auto"),
+    /** The row line the item starts from. */
+    GRID_ROW_START(Syntax.PLACEMENT, "auto"),
+    /** The row line the item goes to. */
+    GRID_ROW_END(Syntax.PLACEMENT, "auto"),
     /** What happens to content too wide for the box. */
     OVERFLOW_X("visible hidden scroll auto clip"),
     /** What happens to content too tall for the box. */
     OVERFLOW_Y("visible hidden scroll auto clip"),
     /** The colour that fills the box. */
     BACKGROUND_COLOR(Syntax.COLOUR, "transparent"),
-    /** The gradient or the image that covers the box. */
-    BACKGROUND_IMAGE(Syntax.IMAGE, "none"),
-    /** How large the image is. */
-    BACKGROUND_SIZE("auto cover contain fill"),
-    /** Whether the image is laid again and again. */
-    BACKGROUND_REPEAT("repeat no-repeat repeat-x repeat-y"),
+    /** The gradients and the images behind the content. */
+    BACKGROUND_IMAGE(Syntax.IMAGES, "none"),
+    /** How large each image is. */
+    BACKGROUND_SIZE(Syntax.SIZES, "auto"),
+    /** Where each image starts. */
+    BACKGROUND_POSITION(Syntax.PLACES, "0% 0%"),
+    /** Whether each image is laid again and again. */
+    BACKGROUND_REPEAT(Syntax.REPEATS, "repeat"),
     /** How an image fills its own box. */
     OBJECT_FIT("fill contain cover none"),
     /** The colour of the words. */
@@ -166,6 +190,8 @@ public enum Property {
     VERTICAL_ALIGN("baseline middle top bottom"),
     /** Whether the cells of a table share their borders. */
     BORDER_COLLAPSE("separate collapse", Reach.CHILDREN),
+    /** Whether the content decides the width of the columns of a table. */
+    TABLE_LAYOUT("auto fixed"),
     /** The mark before a list item. */
     LIST_STYLE_TYPE("disc decimal none", Reach.CHILDREN),
     /** The shadows behind the box. */
@@ -176,8 +202,42 @@ public enum Property {
     VISIBILITY("visible hidden", Reach.CHILDREN),
     /** Whether the pointer sees the element. */
     POINTER_EVENTS("auto none", Reach.CHILDREN),
+    /** What fills a shape. */
+    FILL(Syntax.INK, "black", Reach.CHILDREN),
+    /** How strong the inside of a shape is. */
+    FILL_OPACITY(Syntax.AMOUNT, "1", Reach.CHILDREN),
+    /** Which parts of a shape are inside. */
+    FILL_RULE("nonzero evenodd", Reach.CHILDREN),
+    /** Which parts of a cutting shape are inside. */
+    CLIP_RULE("nonzero evenodd", Reach.CHILDREN),
+    /** What draws the line around a shape. */
+    STROKE(Syntax.INK, "none", Reach.CHILDREN),
+    /** How thick this line is. */
+    STROKE_WIDTH(Syntax.MEASURE, "1", Reach.CHILDREN),
+    /** How strong this line is. */
+    STROKE_OPACITY(Syntax.AMOUNT, "1", Reach.CHILDREN),
+    /** How this line ends. */
+    STROKE_LINECAP("butt round square", Reach.CHILDREN),
+    /** How this line turns. */
+    STROKE_LINEJOIN("miter round bevel", Reach.CHILDREN),
+    /** How far a sharp corner can go. */
+    STROKE_MITERLIMIT(Syntax.AMOUNT, "4", Reach.CHILDREN),
+    /** The dashes of this line. */
+    STROKE_DASHARRAY(Syntax.DASHES, "none", Reach.CHILDREN),
+    /** Where in the dashes the line starts. */
+    STROKE_DASHOFFSET(Syntax.MEASURE, "0", Reach.CHILDREN),
+    /** The colour of a gradient at a place. */
+    STOP_COLOR(Syntax.COLOUR, "black"),
+    /** How strong this colour is. */
+    STOP_OPACITY(Syntax.AMOUNT, "1"),
+    /** The shape that cuts another one. */
+    CLIP_PATH(Syntax.INK, "none"),
+    /** Which part of the words is at their place. */
+    TEXT_ANCHOR("start middle end", Reach.CHILDREN),
     /** The look of the pointer over the element. */
     CURSOR("auto default pointer text not-allowed grab", Reach.CHILDREN),
+    /** Whether the words can be selected. */
+    USER_SELECT("auto text none all contain", Reach.CHILDREN),
     /** The colour of the mark where typed letters go. */
     CARET_COLOR(Syntax.COLOUR, "currentcolor", Reach.CHILDREN),
     /** The colour of ticks, sliders and progress. */

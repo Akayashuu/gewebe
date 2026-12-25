@@ -67,7 +67,8 @@ final class Actions {
         return switch (element.role()) {
             case CHECK, RADIO, BUTTON, SELECT, OPTION, LABEL, LINK, SUMMARY -> true;
             case ENTRY, SECRET, NUMBER, AREA, RANGE -> true;
-            case PLAIN, IMAGE, BREAK, HIDDEN, FORM, DETAILS, PROGRESS -> false;
+            case PLAIN, IMAGE, DRAWING, SHAPE, CANVAS, BREAK, HIDDEN, FORM, DETAILS, PROGRESS ->
+                    false;
         };
     }
 
@@ -95,7 +96,7 @@ final class Actions {
             case LINK -> lead(actor);
             case SUMMARY -> unfold(actor);
             case ENTRY, SECRET, NUMBER, AREA, RANGE -> {}
-            case PLAIN, IMAGE, BREAK, HIDDEN, FORM, DETAILS, PROGRESS -> {}
+            case PLAIN, IMAGE, BREAK, DRAWING, SHAPE, CANVAS, HIDDEN, FORM, DETAILS, PROGRESS -> {}
         }
     }
 

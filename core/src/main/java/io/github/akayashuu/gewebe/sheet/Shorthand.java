@@ -19,14 +19,13 @@ final class Shorthand {
                     Property.BORDER_BOTTOM_RIGHT_RADIUS,
                     Property.BORDER_BOTTOM_LEFT_RADIUS);
     private static final Set<String> STYLES =
-            Set.of("solid", "dashed", "dotted", "double", "groove", "ridge", "inset", "outset");
-    private static final Set<String> HIDDEN = Set.of("none", "hidden");
+            Set.of(
+                    "none", "hidden", "solid", "dashed", "dotted", "double", "groove", "ridge",
+                    "inset", "outset");
     private static final Map<String, String> THICKNESS =
             Map.of("thin", "1px", "medium", "3px", "thick", "5px");
     private static final Map<String, String> PLACES =
             Map.of("left", "0%", "top", "0%", "center", "50%", "right", "100%", "bottom", "100%");
-    private static final Set<String> REPEATS =
-            Set.of("repeat", "no-repeat", "repeat-x", "repeat-y");
     private static final Set<String> DECORATIONS = Set.of("none", "underline", "line-through");
     private static final Set<String> MARKS = Set.of("none", "disc", "decimal");
     private static final String NOTHING = "0";
@@ -45,7 +44,7 @@ final class Shorthand {
             case "border-radius" -> corners(parts);
             case "border", "border-top", "border-right", "border-bottom", "border-left" ->
                     border(name, parts);
-            case "border-style" -> HIDDEN.contains(written) ? widths(List.of(NOTHING)) : Map.of();
+            case "border-style" -> sides(side -> property("border-" + side + "-style"), parts);
             case "outline" -> outline(parts);
             default -> layouts(name, written, parts);
         };
@@ -76,15 +75,16 @@ final class Shorthand {
             case "place-self" -> pair(Property.ALIGN_SELF, Property.JUSTIFY_SELF, parts);
             case "flex" -> flex(parts);
             case "flex-flow" -> flow(parts);
-            default -> looks(name, written, parts);
+            default ->
+                    name.startsWith("grid")
+                            ? Gridhand.expand(name, written, parts)
+                            : looks(name, written, parts);
         };
     }
 
     private static Map<Property, String> looks(String name, String written, List<String> parts) {
         return switch (name) {
-            case "background" -> background(parts);
-            case "background-size" ->
-                    Map.of(Property.BACKGROUND_SIZE, written.startsWith("100%") ? "fill" : written);
+            case "background" -> Backdrops.expand(written);
             case "font" -> font(written, parts);
             case "transform-origin" -> origin(parts);
             case "text-decoration" -> Map.of(Property.TEXT_DECORATION, first(parts, DECORATIONS));
@@ -147,12 +147,9 @@ final class Shorthand {
         return sides(side -> property("border-" + side + "-width"), widths);
     }
 
-    private record Line(String width, String colour) {}
+    private record Line(String width, String style, String colour) {}
 
     private static Line line(List<String> parts) {
-        if (parts.stream().anyMatch(HIDDEN::contains)) {
-            return new Line(NOTHING, "currentcolor");
-        }
         Predicate<String> thick =
                 part ->
                         THICKNESS.containsKey(part)
@@ -164,7 +161,8 @@ final class Shorthand {
                         .filter(part -> !thick.test(part) && !STYLES.contains(part))
                         .findFirst()
                         .orElse("currentcolor");
-        return new Line(THICKNESS.getOrDefault(width, width), colour);
+        String style = parts.stream().filter(STYLES::contains).findFirst().orElse("none");
+        return new Line(THICKNESS.getOrDefault(width, width), style, colour);
     }
 
     private static Map<Property, String> border(String name, List<String> parts) {
@@ -173,6 +171,7 @@ final class Shorthand {
         for (String side : SIDES) {
             if (name.equals("border") || name.endsWith(side)) {
                 border.put(property("border-" + side + "-width"), line.width);
+                border.put(property("border-" + side + "-style"), line.style);
                 border.put(property("border-" + side + "-color"), line.colour);
             }
         }
@@ -181,7 +180,10 @@ final class Shorthand {
 
     private static Map<Property, String> outline(List<String> parts) {
         Line line = line(parts);
-        return Map.of(Property.OUTLINE_WIDTH, line.width, Property.OUTLINE_COLOR, line.colour);
+        return Map.of(
+                Property.OUTLINE_WIDTH, line.width,
+                Property.OUTLINE_STYLE, line.style,
+                Property.OUTLINE_COLOR, line.colour);
     }
 
     private static Map<Property, String> flex(List<String> parts) {
@@ -217,24 +219,6 @@ final class Shorthand {
         return flow;
     }
 
-    private static Map<Property, String> background(List<String> parts) {
-        Map<Property, String> all = new EnumMap<>(Property.class);
-        all.put(Property.BACKGROUND_COLOR, "transparent");
-        all.put(Property.BACKGROUND_IMAGE, "none");
-        for (String part : parts) {
-            if (part.startsWith("url(") || part.contains("gradient(")) {
-                all.put(Property.BACKGROUND_IMAGE, part);
-            } else if (part.equals("cover") || part.equals("contain")) {
-                all.put(Property.BACKGROUND_SIZE, part);
-            } else if (REPEATS.contains(part)) {
-                all.put(Property.BACKGROUND_REPEAT, part);
-            } else if (!part.equals("/") && !part.equals("none") && !PLACES.containsKey(part)) {
-                all.put(Property.BACKGROUND_COLOR, part);
-            }
-        }
-        return all;
-    }
-
     private static Map<Property, String> font(String written, List<String> parts) {
         Map<Property, String> font = new EnumMap<>(Property.class);
         int size = 0;
@@ -257,8 +241,9 @@ final class Shorthand {
     }
 
     private static boolean sized(String part) {
-        return Character.isDigit(part.charAt(0))
-                && !Character.isDigit(part.charAt(part.length() - 1));
+        String size = part.split("/", 2)[0];
+        return (Character.isDigit(size.charAt(0)) || size.charAt(0) == '.')
+                && !Character.isDigit(size.charAt(size.length() - 1));
     }
 
     private static Map<Property, String> origin(List<String> parts) {

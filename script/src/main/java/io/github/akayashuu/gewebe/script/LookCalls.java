@@ -114,6 +114,19 @@ final class LookCalls {
     }
 
     private void selections(Map<String, Call> all) {
+        all.put("held", given -> Json.of(view.selected()));
+        all.put(
+                "hold",
+                given -> {
+                    view.select(given.element(0));
+                    return DONE;
+                });
+        all.put(
+                "drop",
+                given -> {
+                    view.unselect();
+                    return DONE;
+                });
         all.put(
                 "selected",
                 given -> {

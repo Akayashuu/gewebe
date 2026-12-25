@@ -63,8 +63,17 @@ const outside = {
 };
 
 page.Error = vm.runInContext("Error", page);
-const source = await Bun.file(new URL("dom.js", import.meta.url)).text();
-const dom = new vm.Script(source, { filename: "gewebe:dom" }).runInContext(page)(outside);
+page.Uint8Array = vm.runInContext("Uint8Array", page);
+const script = async (name) =>
+  new vm.Script(await Bun.file(new URL(name, import.meta.url)).text(), {
+    filename: `gewebe:${name}`,
+  }).runInContext(page);
+outside.canvas = (await script("canvas.js"))({
+  ask,
+  decode: (text) => page.Uint8Array.from(Buffer.from(text, "base64")),
+  encode: (bytes) => Buffer.from(bytes).toString("base64"),
+});
+const dom = (await script("dom.js"))(outside);
 
 function fault(error) {
   const text = `${error?.name ?? "Error"}: ${error?.message ?? error}`;

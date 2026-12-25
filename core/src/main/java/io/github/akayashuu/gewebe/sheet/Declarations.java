@@ -21,7 +21,6 @@ final class Declarations {
     private static final Set<String> WIDE = Set.of("inherit", "initial", "unset", "revert");
     private static final Set<String> SILENT =
             Set.of(
-                    "user-select",
                     "will-change",
                     "appearance",
                     "image-rendering",
@@ -30,8 +29,6 @@ final class Declarations {
                     "scrollbar-color",
                     "scrollbar-gutter",
                     "color-scheme",
-                    "border-style",
-                    "outline-style",
                     "font-smooth",
                     "resize",
                     "text-rendering",
@@ -105,7 +102,7 @@ final class Declarations {
             throw cursor.fault("expected a value");
         }
         Map<Property, String> parts = Shorthand.expand(known, written);
-        if (parts.isEmpty() && !silent(known, written)) {
+        if (parts.isEmpty() && !silent(known)) {
             throw cursor.fault("unknown property");
         }
         List<Declaration> declarations = new ArrayList<>();
@@ -115,10 +112,8 @@ final class Declarations {
         return List.copyOf(declarations);
     }
 
-    private static boolean silent(String name, String written) {
-        return SILENT.contains(name)
-                || name.startsWith("-")
-                || (name.equals("box-sizing") && written.equals("border-box"));
+    private static boolean silent(String name) {
+        return SILENT.contains(name) || name.startsWith("-");
     }
 
     private static Declaration declared(Property property, String written) throws SyntaxException {

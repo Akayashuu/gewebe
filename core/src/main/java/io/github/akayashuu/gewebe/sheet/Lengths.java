@@ -33,6 +33,14 @@ final class Lengths {
         return new Lengths(cursor, scale).length(new Lengths(cursor, scale).term());
     }
 
+    static Length loose(Cursor cursor, Scale scale) throws SyntaxException {
+        Lengths lengths = new Lengths(cursor, scale);
+        return switch (lengths.term()) {
+            case Term.Plain plain -> Length.pixels(plain.number);
+            case Term.Distance distance -> distance.length;
+        };
+    }
+
     static double number(Cursor cursor) throws SyntaxException {
         String sign = cursor.take("-") ? "-" : "";
         cursor.take("+");

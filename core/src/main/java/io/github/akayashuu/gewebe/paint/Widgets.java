@@ -41,7 +41,18 @@ final class Widgets {
             case RANGE -> range(control, box);
             case PROGRESS -> progress(control, box);
             case SELECT -> arrow(box);
-            case PLAIN, IMAGE, BREAK, ENTRY, SECRET, NUMBER, AREA, HIDDEN, BUTTON -> {}
+            case PLAIN,
+                    IMAGE,
+                    DRAWING,
+                    SHAPE,
+                    CANVAS,
+                    BREAK,
+                    ENTRY,
+                    SECRET,
+                    NUMBER,
+                    AREA,
+                    HIDDEN,
+                    BUTTON -> {}
             case OPTION, LABEL, LINK, FORM, DETAILS, SUMMARY -> {}
         }
     }

@@ -22,6 +22,7 @@ final class Scene {
     private final Element root;
     private final Measures measures;
     private final Motions motions = new Motions();
+    private final Gallery gallery;
     private final Listeners listeners;
     private final Set<Element> scrolled = new HashSet<>();
     private List<Stylesheet> sheets;
@@ -30,12 +31,14 @@ final class Scene {
     private Fragment laid;
     private @Nullable Places places;
     private long seen;
+    private long shown;
     private Point pointer = new Point(-1, -1);
 
     Scene(Element root, List<Stylesheet> sheets, Measures measures, Size size) {
         this.root = root;
         this.sheets = List.copyOf(sheets);
         this.measures = measures;
+        this.gallery = new Gallery(measures, this::shown);
         this.size = size;
         this.listeners = new Listeners();
         this.cascade = cascade();
@@ -52,6 +55,15 @@ final class Scene {
 
     Measures measures() {
         return measures;
+    }
+
+    Gallery gallery() {
+        return gallery;
+    }
+
+    private Style shown(Element element) {
+        Style style = motions.shown().get(element);
+        return style == null ? Gallery.HIDDEN : style;
     }
 
     Size size() {
@@ -83,6 +95,11 @@ final class Scene {
             refresh();
         }
         return laid;
+    }
+
+    long version() {
+        current();
+        return shown;
     }
 
     Places places() {
@@ -178,6 +195,7 @@ final class Scene {
 
     private void show(Fragment fragment) {
         laid = fragment;
+        shown++;
         places = null;
         if (scrolled.isEmpty()) {
             return;

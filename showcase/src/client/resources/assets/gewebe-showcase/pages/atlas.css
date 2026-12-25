@@ -1,3 +1,4 @@
+*, ::before, ::after { box-sizing: border-box; }
 :root { --night: #0b1220; --line: #2a3b58; --quiet: #7f91b0; --ink: #dfe8f7; --light: #ffe9a8; }
 body { margin: 0; height: 100vh; overflow: hidden; font-size: 9px; color: var(--ink); background: radial-gradient(#16243d, var(--night) 75%); }
 #sky, #map { position: absolute; left: 0; top: 0; }

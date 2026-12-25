@@ -3,6 +3,7 @@ package io.github.akayashuu.gewebe.layout;
 import io.github.akayashuu.gewebe.dom.Element;
 import io.github.akayashuu.gewebe.dom.Node;
 import io.github.akayashuu.gewebe.geometry.Edges;
+import io.github.akayashuu.gewebe.geometry.Point;
 import io.github.akayashuu.gewebe.geometry.Size;
 import io.github.akayashuu.gewebe.style.Keyword;
 import io.github.akayashuu.gewebe.style.Property;
@@ -24,13 +25,16 @@ final class Flow {
     private final Size inner;
     private final Content content = new Content();
     private double down;
-    private double margin;
+    private final Margins margins;
+    private Margins.Merged margin = Margins.Merged.NONE;
+    private boolean started;
     private boolean boxes;
 
     Flow(Layout layout, Style style, Size inner) {
         this.layout = layout;
         this.style = style;
         this.inner = inner;
+        this.margins = new Margins(layout, inner.width());
     }
 
     static boolean takesLine(Style style) {
@@ -39,13 +43,22 @@ final class Flow {
 
     Content lay(Element element) {
         Lines measured = layout.known(element).measured();
-        if (measured != null && measured.fits(inner.width())) {
+        if (measured != null && !layout.loose() && measured.fits(inner.width())) {
             content.grow(measured.finish(content, inner.width(), 0));
             return content;
         }
+        started = !margins.opensAbove(element);
+        close(flow(element));
+        down += margins.opensBelow(element) || !started ? 0 : margin.size();
+        content.grow(down);
+        return content;
+    }
+
+    private Lines flow(Element element) {
         Lines lines = lines();
         for (Node node : layout.nodes(element)) {
             if (node instanceof Element child && layout.style(child).leaves()) {
+                spot(child, lines);
                 continue;
             }
             if (node instanceof Element child && takesLine(layout.style(child))) {
@@ -56,9 +69,7 @@ final class Flow {
                 lines.add(node, element, style);
             }
         }
-        close(lines);
-        content.grow(down);
-        return content;
+        return lines;
     }
 
     boolean holdsBoxes() {
@@ -71,18 +82,29 @@ final class Flow {
 
     private Fragment atom(Element child, double width) {
         boxes = true;
-        double wanted = layout.style(child).length(Property.WIDTH).within(width);
+        double wanted = Extents.wide(layout.style(child), width);
         if (Double.isNaN(wanted)) {
             wanted = layout.widths().fit(child, width);
         }
-        double wide = Layout.wideness(layout.style(child), width, wanted);
+        double wide = Extents.wideness(layout.style(child), width, wanted);
         return layout.lay(new Layout.Request(child, inner, new Size(wide, Double.NaN)));
     }
 
+    private void spot(Element child, Lines lines) {
+        boolean flowing = TOGETHER.contains(layout.style(child).keyword(Property.DISPLAY));
+        double before = started ? margin.size() : 0;
+        Point end = lines.end(flowing ? Lines.Turn.SAME : Lines.Turn.NEXT);
+        layout.known(child).spot(new Point(end.x(), down + before + end.y()));
+    }
+
     private void close(Lines lines) {
-        double tall = lines.finish(content, inner.width(), down);
-        down += tall;
-        margin = tall > 0 ? 0 : margin;
+        if (lines.empty()) {
+            return;
+        }
+        down += started ? margin.size() : 0;
+        down += lines.finish(content, inner.width(), down);
+        margin = Margins.Merged.NONE;
+        started = true;
     }
 
     private void block(Element child) {
@@ -92,11 +114,16 @@ final class Flow {
         Fragment laid = layout.lay(new Layout.Request(child, inner, Size.FREE));
         double free = inner.width() - laid.box().width() - around.horizontal();
         double x = around.left() + pushed(own, free);
-        double shared = Math.max(0, Math.min(margin, around.top()));
-        double y = down - shared + around.top();
+        Margins.Merged above = margin.with(margins.above(child));
+        double y = down + (started ? above.size() : 0);
         content.add(Pins.nudged(laid.shifted(x, y), inner));
-        down = y + laid.box().height() + around.bottom();
-        margin = around.bottom();
+        if (margins.empty(child)) {
+            margin = above.with(margins.below(child));
+            return;
+        }
+        down = y + laid.box().height();
+        margin = margins.below(child);
+        started = true;
     }
 
     private static double pushed(Style own, double free) {

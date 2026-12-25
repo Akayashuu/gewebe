@@ -11,6 +11,15 @@ public record Outline(Box box, Corners corners) {
         return new Outline(box, Corners.SQUARE);
     }
 
+    /** The shape left inside these edges. */
+    public Outline within(Edges edges) {
+        double thinnest =
+                Math.min(
+                        Math.min(edges.top(), edges.bottom()),
+                        Math.min(edges.left(), edges.right()));
+        return new Outline(box.within(edges), corners.grown(-thinnest));
+    }
+
     /** The same shape grown by this distance on every side. */
     public Outline grown(double distance) {
         return new Outline(box.within(Edges.all(-distance)), corners.grown(distance));

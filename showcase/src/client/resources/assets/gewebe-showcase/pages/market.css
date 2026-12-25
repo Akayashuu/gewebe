@@ -1,3 +1,4 @@
+*, ::before, ::after { box-sizing: border-box; }
 :root { --paper: #ece4d3; --slip: #f8f4ea; --ink: #2a2723; --faint: #7a7164; --rule: #c9bda6; --red: #b23a26; --green: #2f6549; }
 body { display: grid; place-items: center; margin: 0; height: 100vh; font-size: 9px; color: var(--ink); background: #14110ea0; }
 article {

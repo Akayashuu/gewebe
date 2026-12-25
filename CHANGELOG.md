@@ -2,6 +2,31 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org). Before 1.0, a minor version can change the API.
 
+## [0.3.0] - 2026-12-26
+
+### Added
+
+- SVG: inline `<svg>`, `.svg` files and `data:image/svg+xml`, with gradients, clips, `use` and text.
+- `<canvas>` with a `2d` context, `Path2D`, `ImageData` and `new Image()`.
+- `MutationObserver`, `ResizeObserver` and `getSelection()`.
+- Words can be selected outside fields, by dragging, with a double click or with Ctrl+A, and copied. `user-select` is followed.
+- `dashed`, `dotted`, `double`, `groove`, `ridge`, `inset` and `outset` borders and outlines.
+- `box-sizing`, `grid-template-areas`, `grid-area`, `grid-auto-flow: column`, `grid-auto-columns`.
+- Several background images for each element, `background-position`, repeating gradients, and the shape, size and centre of radial ones.
+- Tests that compare the boxes and the pixels with Chrome.
+- `View.easel`, `View.measures`, `View.select`, `View.unselect` and `View.selected`.
+
+### Changed
+
+- **`width` and `height` no longer count the padding and the border**, as in a browser. Add `* { box-sizing: border-box; }` to keep the former sizes.
+- **A border needs a style**: `border-width: 1px` alone draws nothing, `border: 1px solid` does.
+- Dragging over words selects them. Add `user-select: none` where a page handles the drag itself.
+- Margins of a parent and its first and last child merge.
+- Table columns share the width as Chrome does, and `border-spacing` also goes around the table.
+- `overflow: hidden` follows rounded corners, for images too.
+- `opacity` fades an element and its content as one image.
+- `Canvas` asks for `ribbon`, `pixels`, `density`, `clip(Outline)`, `fade` and `restore`. `Painter` takes the drawings of the page. `Measures` can give `drawing` and `sprite`.
+
 ## [0.2.1] - 2026-12-25
 
 ### Added
