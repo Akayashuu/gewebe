@@ -6,7 +6,11 @@ pluginManagement {
     }
 }
 
-rootProject.name = "vitrail"
+plugins {
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
 
-include("core", "raster", "fabric", "showcase", "commentcheck")
+rootProject.name = "marquetry"
+
+include("core", "script", "raster", "preview", "fabric", "showcase", "commentcheck")
 project(":commentcheck").projectDir = file("tools/commentcheck")

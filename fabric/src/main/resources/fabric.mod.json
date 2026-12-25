@@ -1,9 +1,23 @@
 {
   "schemaVersion": 1,
-  "id": "vitrail",
+  "id": "marquetry",
   "version": "${version}",
-  "name": "Vitrail",
-  "description": "Interfaces written with markup and style sheets, drawn by the game.",
+  "name": "Marquetry",
+  "description": "Screens written in HTML, CSS and JavaScript, drawn by the game itself, without a browser.",
+  "authors": ["Akayashuu"],
+  "contact": {
+    "homepage": "https://github.com/Akayashuu/marquetry",
+    "sources": "https://github.com/Akayashuu/marquetry",
+    "issues": "https://github.com/Akayashuu/marquetry/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/marquetry/icon.png",
   "environment": "client",
-  "depends": { "fabricloader": ">=0.16.0", "minecraft": "~1.21.1", "java": ">=21" }
+  "entrypoints": { "client": ["io.github.akayashuu.marquetry.fabric.Marquetry"] },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": "~1.21.1",
+    "java": ">=21"
+  }
 }

@@ -1,0 +1,6 @@
+:root { --dark: #3b2214; --walnut: #6d4126; --oak: #b9793f; --maple: #edc58a; --amber: #f2a33c; }
+.tile { position: relative; width: 128px; height: 128px; border-radius: 22px; overflow: hidden; background: var(--dark); }
+.tile i { position: absolute; display: block; }
+.square { left: 14px; top: 14px; width: 100px; height: 100px; background: linear-gradient(45deg, var(--walnut) 50%, var(--oak) 50%); }
+.lozenge { left: 32px; top: 32px; width: 64px; height: 64px; transform: rotate(45deg); background: linear-gradient(90deg, var(--maple) 50%, #d9a565 50%); }
+.heart { left: 47px; top: 47px; width: 34px; height: 34px; transform: rotate(45deg); background: linear-gradient(0deg, var(--amber) 50%, #c9701f 50%); }

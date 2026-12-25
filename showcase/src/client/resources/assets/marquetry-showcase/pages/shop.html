@@ -1,0 +1,36 @@
+<html>
+<head>
+  <title>Trading post</title>
+  <link rel="stylesheet" href="shop.css">
+</head>
+<body>
+  <div id="window">
+    <header>
+      <div>
+        <h1 data-translate="marquetry-showcase.title"></h1>
+        <p data-translate="marquetry-showcase.subtitle"></p>
+      </div>
+      <span id="coins"><img src="item:minecraft:emerald"><b></b></span>
+      <button id="close">x</button>
+    </header>
+    <nav>
+      <span id="tabs"></span>
+      <input id="search">
+    </nav>
+    <main>
+      <section id="list"></section>
+      <aside>
+        <div id="plate"><img id="portrait"></div>
+        <h2 id="name"></h2>
+        <p id="words"></p>
+        <label><span data-translate="marquetry-showcase.count"></span><b id="count">1</b></label>
+        <input id="amount" type="range" min="1" max="16" value="1">
+        <label><input id="fast" type="checkbox"><span data-translate="marquetry-showcase.fast"></span></label>
+        <button id="buy"></button>
+      </aside>
+    </main>
+    <div id="note"></div>
+  </div>
+  <script type="module" src="shop.ts"></script>
+</body>
+</html>

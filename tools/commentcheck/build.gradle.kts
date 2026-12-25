@@ -1,10 +1,9 @@
 plugins {
-    id("vitrail.java")
-    application
+    id("marquetry.tool")
 }
 
 application {
-    mainClass = "dev.vsk.commentcheck.Main"
+    mainClass = "io.github.akayashuu.marquetry.commentcheck.Main"
 }
 
 val checkComments = tasks.register<JavaExec>("checkComments") {
@@ -13,7 +12,7 @@ val checkComments = tasks.register<JavaExec>("checkComments") {
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass = application.mainClass
     args(
-        listOf("core", "raster", "fabric", "showcase", "tools/commentcheck")
+        listOf("core", "script", "raster", "preview", "fabric", "showcase", "tools/commentcheck")
             .map { layout.settingsDirectory.dir(it).asFile.absolutePath },
     )
 }

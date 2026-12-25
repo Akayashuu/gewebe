@@ -1,46 +1,131 @@
-# Vitrail
+![Marquetry](docs/assets/banner.png)
 
-Des interfaces Minecraft écrites en balises et en feuilles de style, dessinées par le moteur du jeu. Pas de navigateur embarqué, pas de JavaScript : le comportement s'écrit en Java.
+[![CI](https://github.com/Akayashuu/marquetry/actions/workflows/ci.yml/badge.svg)](https://github.com/Akayashuu/marquetry/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Akayashuu/marquetry)](https://github.com/Akayashuu/marquetry/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-| Module | Rôle |
-|---|---|
-| `core` | Balisage, feuilles de style, mise en page, clavier et souris. Java pur, sans Minecraft |
-| `fabric` | Dessine une vue dans Minecraft 1.21.1 (`ViewScreen`, `GameCanvas`) |
-| `raster` | Dessine une page dans un PNG, sans lancer le jeu |
-| `showcase` | Mod d'exemple : un bouton « Vitrail » sur l'écran titre |
+Marquetry is a Java library that lays out HTML and CSS, runs the JavaScript or TypeScript of the page, and draws the result with whatever canvas you give it. There is no Chromium, no WebView and no hidden browser window. It comes with a Minecraft mod, so a screen of the game can be a page in a resource pack.
 
-## Utiliser
+![A shop written in HTML, CSS and TypeScript, running in Minecraft](docs/assets/shop.webp)
+
+This shop is [one HTML file, one style sheet and two TypeScript files](showcase/src/client/resources/assets/marquetry-showcase/pages). The coins are kept by [30 lines of Java](showcase/src/client/java/io/github/akayashuu/marquetry/showcase/Purse.java).
+
+## Try it in Minecraft
+
+You need Minecraft 1.21.1 with [Fabric](https://fabricmc.net/use/) and [Fabric API](https://modrinth.com/mod/fabric-api).
+
+1. Put `marquetry-fabric-<version>.jar` from the [releases](https://github.com/Akayashuu/marquetry/releases) in the `mods` folder. Add `marquetry-showcase-<version>.jar` for the shop above.
+2. Create `assets/hello/pages/main.html` in a resource pack:
+
+   ```html
+   <style>
+     body { display: grid; place-items: center; height: 100vh; margin: 0; }
+     button { padding: 8px 16px; border-radius: 6px; background: linear-gradient(#ffd083, #e79c3a); }
+     button:hover { transform: scale(1.1); transition: transform 150ms; }
+   </style>
+   <button onclick="this.textContent = `Clicked ${++count} times`">
+     <img src="item:minecraft:emerald"> Click me
+   </button>
+   <script>let count = 0;</script>
+   ```
+
+3. In the game, run `/marquetry hello:main`. Edit the file, press F5, and the page is read again.
+
+`/marquetry` alone lists every page the resource packs bring.
+
+Scripts run on [Bun](https://bun.sh). If it is not installed, the mod asks before it downloads the official build (about 70 MB) into the game folder, and checks its SHA-256. Pages without scripts never need it.
+
+## Use it in a mod
 
 ```java
-View view = new View(Markup.parse(html), Stylesheet.parse(css), letters, new Size(width, height));
-view.on(Signal.CLICK, "#buy", event -> buy());
-view.find("#energy").orElseThrow().write("170 énergie");
-client.setScreen(new ViewScreen(title, view, letters));
+Identifier shop = Identifier.of("my-mod", "shop");
+
+Pages.offer(shop, Map.of(
+        "coins", given -> Json.of(purse.coins()),
+        "pay", given -> Json.of(purse.pay((int) given.getFirst().number()))));
+
+PageScreen screen = PageScreen.show(shop);
+screen.send("restocked", Json.of("emerald"));
 ```
 
-Modifier un élément (`set`, `write`, `mark`, `append`, `detach`) suffit : la vue se remet en page seule. `write` prend les mots tels quels, un pseudo de joueur ne peut donc pas injecter de balise.
+```js
+if (host.pay(40)) {
+  document.querySelector("#coins").textContent = host.coins();
+}
+addEventListener("restocked", ({ detail }) => console.log(detail));
+```
 
-## Ce qui est compris
+The [Minecraft guide](docs/minecraft.md) covers images, items, translations, sounds, and drawing a view on the HUD.
 
-- **Sélecteurs** : balise, `.classe`, `#id`, `[attribut=valeur]`, descendant, enfant `>`, `:hover`, `:active`, `:focus`, `:disabled`, `:checked`, `:root`, `:first-child`, `:last-child`, `:nth-child(even|odd)`.
-- **Mise en page** : `block`, `inline`, `inline-block`, `flex` (retour à la ligne, `gap`, `grow`, `shrink`, marges automatiques), `grid` (`fr`, `repeat`, `auto-fill`, `span`), `absolute`, `relative`, défilement vertical, `z-index`.
-- **Valeurs** : `px`, `%`, `em`, `vw`, `vh`, `calc()` avec additions et soustractions, variables `--nom`, `@media` sur la largeur.
-- **Dessin** : dégradés à deux couleurs, coins arrondis, bordures, ombres, opacité, points de suspension, transitions.
-- **Champs** : texte, case à cocher, bouton, passage au suivant avec Tab.
-- **Images** : `src="item:minecraft:diamond"` pour un objet, `src="mod:textures/x.png"` pour une texture.
+## Use it without Minecraft
 
-Une propriété ou une valeur inconnue est refusée au chargement, avec la ligne et la colonne.
+`core` has no dependency at all. Give it a tree, style sheets and something that measures words, and it draws on any `Canvas`:
 
-## Ce qui diffère du web
+```java
+View view = new View(Markup.parse(html), List.of(Stylesheet.parse(css)), Surroundings.alone(letters), size);
+view.on(Signal.CLICK, "#buy", event -> buy());
+view.draw(canvas);
+```
 
-- Les marges ne fusionnent pas et `width` compte toujours la bordure et le padding.
-- `absolute` se place par rapport au parent direct.
-- Pas encore : `@keyframes`, `transform`, défilement horizontal, sélection de texte, curseur `range`, listes déroulantes, coins arrondis différents par angle, fond derrière un `span` dans une phrase.
+`raster` is a canvas that draws into an image, and `preview` turns a page into a PNG from a terminal. The logo and the banner of this repository are [pages](docs/assets) drawn that way.
 
-## Commandes
+```sh
+./gradlew :preview:installDist
+preview/build/install/preview/bin/preview page.html page.png 480 270 2
+```
+
+## What works
+
+| | |
+|---|---|
+| Layout | Block, inline, `flex`, `grid`, tables, lists, `absolute`, `fixed`, `sticky`, scrolling both ways |
+| Style | Cascade and specificity, variables, `calc()`, `@media`, `:hover`, `:has()`, `:nth-child()`, `::before`, gradients, shadows, `transform`, transitions, `@keyframes` |
+| Controls | Text fields, text areas, check boxes, radio buttons, ranges, selects, forms, `details`, `dialog`, copy and paste, the Tab key |
+| Scripts | JavaScript, TypeScript and JSX, modules, the DOM, events with bubbling, timers, promises, `requestAnimationFrame`, `localStorage`, `fetch` on the files of the page. Preact runs unmodified |
+
+The exact lists are in [HTML and CSS](docs/html-and-css.md) and [Scripts](docs/scripts.md).
+
+## What is different from a browser
+
+- A box always counts its padding and its border in its width, as with `box-sizing: border-box`.
+- Rounded corners do not cut what is inside them. Margins of a parent and its child do not merge.
+- There is no `<canvas>`, SVG, video, `WebSocket`, `MutationObserver` or `ResizeObserver`. `fetch` does not reach the network.
+- Words can only be selected in fields.
+- A property Marquetry does not know is left out and reported with its line, never silently.
+
+**Scripts are not a sandbox.** They cannot see the file system or the network by themselves, but Bun is not a security boundary. Trust a page as you would trust a mod.
+
+## Cost
+
+Measured on one Linux desktop with Bun 1.5.0, with a warm JVM, on a page with a few dozen elements:
+
+| | |
+|---|---|
+| Open a page with scripts | 8 to 10 ms (about 200 ms the first time) |
+| Key press heard by a script | 35 to 75 µs |
+| Change of the page by a script | 7 to 12 µs |
+| Frame where nothing moves, without drawing | under 1 µs |
+| Memory of the script process | about 30 MB for each open page |
+
+## Build
+
+Java 21 is needed. Bun is needed for the tests of scripts.
 
 ```sh
 ./gradlew check assemble
-./gradlew :raster:installDist
-raster/build/install/raster/bin/raster page.html page.css police.ttf image.png 480 270
 ```
+
+| Module | Role |
+|---|---|
+| `core` | HTML, CSS, layout, input. No dependency |
+| `script` | JavaScript and TypeScript, through Bun |
+| `raster` | A canvas that draws into an image |
+| `preview` | A page into a PNG, from a terminal |
+| `fabric` | The Minecraft mod |
+| `showcase` | The example mod |
+
+[Architecture](docs/architecture.md) explains how they fit together, and [CONTRIBUTING](CONTRIBUTING.md) how to send a change.
+
+## License
+
+[MIT](LICENSE). Marquetry is not affiliated with Mojang, Microsoft or Bun.

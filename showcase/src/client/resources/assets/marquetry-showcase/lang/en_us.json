@@ -1,0 +1,17 @@
+{
+  "marquetry-showcase.open": "Marquetry",
+  "marquetry-showcase.title": "Trading post",
+  "marquetry-showcase.subtitle": "Pick something, choose how many, pay.",
+  "marquetry-showcase.search": "Search",
+  "marquetry-showcase.count": "How many",
+  "marquetry-showcase.fast": "Double click to buy",
+  "marquetry-showcase.buy": "Buy for %s",
+  "marquetry-showcase.bought": "%s x %s bought",
+  "marquetry-showcase.tab.all": "All",
+  "marquetry-showcase.tab.food": "Food",
+  "marquetry-showcase.tab.tools": "Tools",
+  "marquetry-showcase.tab.stone": "Stone",
+  "marquetry-showcase.kind.food": "Fresh this morning.",
+  "marquetry-showcase.kind.tools": "Made to last.",
+  "marquetry-showcase.kind.stone": "Cut by hand."
+}
