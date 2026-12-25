@@ -18,6 +18,7 @@ import io.github.akayashuu.marquetry.style.Property;
 import io.github.akayashuu.marquetry.style.Style;
 import io.github.akayashuu.marquetry.style.Transform;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -73,7 +74,7 @@ public final class Layout {
         List<Node> nodes = new ArrayList<>(element.children());
         element.shown(Part.BEFORE).filter(styles::containsKey).ifPresent(nodes::addFirst);
         element.shown(Part.AFTER).filter(styles::containsKey).ifPresent(nodes::addLast);
-        return nodes;
+        return Collections.unmodifiableList(nodes);
     }
 
     List<Element> items(Element parent) {

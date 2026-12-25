@@ -1,0 +1,13 @@
+body { margin: 0; height: 100vh; font-size: 9px; color: #ffffff; text-shadow: 1px 1px 0 #000000a0; }
+p { margin: 0; }
+#compass { position: absolute; left: 50%; top: 8px; width: 200px; height: 20px; margin-left: -100px; overflow: hidden; background: linear-gradient(90deg, transparent, #00000070 25%, #00000070 75%, transparent); }
+#tape { position: absolute; left: 100px; top: 0; }
+#tape i { position: absolute; top: 14px; width: 1px; height: 3px; background: #ffffff90; }
+#tape b { position: absolute; top: 3px; width: 20px; margin-left: -10px; text-align: center; font-weight: normal; }
+#tape .north { color: #ff7a5c; }
+#needle { position: absolute; left: 97px; top: -3px; width: 6px; height: 6px; background: #ff7a5c; transform: rotate(45deg); }
+#heading { position: absolute; left: 50%; top: 32px; width: 60px; margin-left: -30px; text-align: center; }
+#place { position: absolute; left: 8px; top: 8px; display: flex; flex-direction: column; gap: 3px; padding-left: 6px; border-left: 2px solid #ff7a5c; }
+#speed { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+#bars { display: flex; align-items: flex-end; gap: 1px; height: 16px; }
+#bars i { width: 1px; height: 100%; background: #ffffffb0; transform: scaleY(0.02); transform-origin: 0 100%; }

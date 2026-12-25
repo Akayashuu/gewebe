@@ -33,7 +33,6 @@ import org.joml.Matrix4f;
 /** A canvas that draws with the renderer of the game. */
 public final class GameCanvas implements Canvas {
     private static final int SPRITE = 16;
-    private static final double ITEM_DEPTH = 150;
     private static final double DEEPEST = 4000;
     private static final int SHADOW_RINGS = 6;
     private static final int FAINTEST = 4;
@@ -155,7 +154,7 @@ public final class GameCanvas implements Canvas {
         double scale = letters.scale(font);
         double above = (box.height() - (renderer.fontHeight - 1) * scale) / 2;
         place.push();
-        place.translate(box.x(), box.y() + above, depth);
+        place.translate(crisp(box.x()), crisp(box.y() + above), depth);
         place.scale((float) scale, (float) scale, 1);
         renderer.draw(
                 letters.written(words, font),
@@ -245,9 +244,9 @@ public final class GameCanvas implements Canvas {
             RenderSystem.clear(GL_DEPTH, MinecraftClient.IS_SYSTEM_MAC);
             depth = 0;
         }
-        place.translate(box.x(), box.y(), depth + (SPRITE - ITEM_DEPTH) * wide);
+        place.translate(box.x(), box.y(), depth + SPRITE * wide);
         place.scale(wide, tall, wide);
-        context.drawItem(new ItemStack(Registries.ITEM.get(wanted)), 0, 0);
+        new ItemIcon(new ItemStack(Registries.ITEM.get(wanted))).draw(context);
         depth += 2 * SPRITE * wide;
     }
 
@@ -257,6 +256,10 @@ public final class GameCanvas implements Canvas {
         place.scale((float) box.width() / SPRITE, (float) box.height() / SPRITE, 1);
         RenderSystem.enableBlend();
         context.drawTexture(wanted, 0, 0, 0, 0, SPRITE, SPRITE, SPRITE, SPRITE);
+    }
+
+    private double crisp(double place) {
+        return bends.isEmpty() ? Math.round(place / pixel) * pixel : place;
     }
 
     private static Outline inside(Outline outline, Stroke stroke) {

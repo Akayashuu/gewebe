@@ -4,6 +4,14 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    groups:
+      gradle:
+        patterns: ["*"]
+    ignore:
+      - dependency-name: "com.mojang:minecraft"
+      - dependency-name: "net.fabricmc:yarn"
+      - dependency-name: "net.fabricmc:fabric-loader"
+      - dependency-name: "net.fabricmc.fabric-api:fabric-api"
   - package-ecosystem: github-actions
     directory: /
     schedule:

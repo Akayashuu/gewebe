@@ -33,6 +33,7 @@ final class Engine implements AutoCloseable {
     private final ScheduledExecutorService watch =
             Executors.newSingleThreadScheduledExecutor(
                     Thread.ofPlatform().daemon().name("marquetry-watch").factory());
+    private volatile boolean late;
     private int depth;
 
     @FunctionalInterface
@@ -132,7 +133,6 @@ final class Engine implements AutoCloseable {
             ended = true;
             return result;
         } catch (IOException broken) {
-            boolean late = stop != null && stop.isDone();
             String why = late ? "took more than " + limit.toMillis() + " ms" : "ended unexpectedly";
             throw new EngineException("scripts were stopped: they " + why, broken);
         } finally {
@@ -147,7 +147,12 @@ final class Engine implements AutoCloseable {
     }
 
     private Future<?> timer(Duration limit) {
-        return watch.schedule(process::destroyForcibly, limit.toNanos(), TimeUnit.NANOSECONDS);
+        return watch.schedule(this::giveUp, limit.toNanos(), TimeUnit.NANOSECONDS);
+    }
+
+    private void giveUp() {
+        late = true;
+        process.destroyForcibly();
     }
 
     private List<Json> settle() throws IOException, EngineException {

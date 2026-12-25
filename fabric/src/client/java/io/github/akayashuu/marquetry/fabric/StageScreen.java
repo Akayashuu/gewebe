@@ -9,20 +9,18 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
-import net.minecraft.util.Util;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 /** A screen of the game that shows a stage and hands it the pointer and the keyboard. */
 public abstract class StageScreen extends Screen {
     private static final double NOTCH = 14;
-    private static final double LONGEST_FRAME = 100;
 
     private final GameLetters letters;
     private final Pointers pointers =
             new Pointers(MinecraftClient.getInstance().getWindow().getHandle());
     private @Nullable Stage stage;
-    private long before;
+    private FrameClock clock = new FrameClock();
 
     /** A screen with a title for the narrator. */
     protected StageScreen(Text title, GameLetters letters) {
@@ -39,7 +37,7 @@ public abstract class StageScreen extends Screen {
         if (shown == null) {
             shown = open(new Size(width, height));
             stage = shown;
-            before = Util.getMeasuringTimeMs();
+            clock = new FrameClock();
         }
         return shown;
     }
@@ -68,9 +66,7 @@ public abstract class StageScreen extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
         Stage shown = stage();
-        long now = Util.getMeasuringTimeMs();
-        shown.advance(Math.min(LONGEST_FRAME, (double) (now - before)));
-        before = now;
+        shown.advance(clock.passed());
         GameCanvas.draw(context, letters, shown.view());
         pointers.show(shown.view().cursor());
     }

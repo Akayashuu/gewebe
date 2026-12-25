@@ -8,5 +8,6 @@
   "marquetry.install.failed": "Bun could not be installed",
   "marquetry.index.title": "Pages",
   "marquetry.index.search": "Search",
-  "marquetry.index.none": "No resource pack brings a page yet. Put one in assets/<name>/pages/ and press F5."
+  "marquetry.index.none": "No resource pack brings a page yet. Put one in assets/<name>/pages/ and press F5.",
+  "marquetry.index.unknown": "No page has that name."
 }

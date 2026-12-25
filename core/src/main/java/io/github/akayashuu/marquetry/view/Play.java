@@ -7,6 +7,7 @@ import io.github.akayashuu.marquetry.style.Property;
 import io.github.akayashuu.marquetry.style.Style;
 import io.github.akayashuu.marquetry.style.Transitions;
 import io.github.akayashuu.marquetry.style.Value;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.Map;
@@ -61,7 +62,7 @@ final class Play {
         for (Property property : properties) {
             values.put(property, value(film, property, place, style));
         }
-        return values;
+        return Collections.unmodifiableMap(values);
     }
 
     private double place(Animations.Animation animation) {

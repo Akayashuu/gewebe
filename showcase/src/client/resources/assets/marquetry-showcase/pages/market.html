@@ -1,0 +1,27 @@
+<html>
+<head><link rel="stylesheet" href="market.css"></head>
+<body>
+  <article>
+    <header>
+      <h1 data-translate="marquetry-showcase.market.title"></h1>
+      <input id="search">
+      <p id="balance"><img src="item:minecraft:emerald"><b></b></p>
+    </header>
+    <nav id="kinds"></nav>
+    <section>
+      <div class="line head">
+        <button data-sort="name"></button><button data-sort="stock"></button><button data-sort="price"></button>
+      </div>
+      <div id="goods"></div>
+    </section>
+    <aside>
+      <h2 data-translate="marquetry-showcase.slip.title"></h2>
+      <div id="slip"></div>
+      <p id="total"><span data-translate="marquetry-showcase.slip.total"></span><b></b></p>
+      <button id="pay"></button>
+      <div id="stamp" data-translate="marquetry-showcase.slip.paid"></div>
+    </aside>
+  </article>
+  <script type="module" src="market.ts"></script>
+</body>
+</html>

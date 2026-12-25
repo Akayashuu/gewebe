@@ -88,4 +88,14 @@ final class Greeting extends StageScreen {
 
 ## On the HUD
 
-`GameCanvas.draw(context, letters, view)` draws a view anywhere the game gives a `DrawContext`. Call `view.advance(milliseconds)` before each frame.
+`PageOverlay` draws a page over the world. It takes neither the pointer nor the keyboard, and hides with F1 like the rest of the HUD.
+
+```java
+PageOverlay hud = PageOverlay.show(Identifier.of("my-mod", "hud"));
+hud.send("wave", Json.of(4));
+hud.close();
+```
+
+The page stays until `close()`, also from one world to the next. An overlay does not offer to download Bun: without it, the page is drawn but its scripts do not run. The [HUD of the example mod](../showcase/src/client/resources/assets/marquetry-showcase/pages/hud.js) reads where the player looks at each frame.
+
+For a view without scripts, `GameCanvas.draw(context, letters, view)` draws anywhere the game gives a `DrawContext`. Call `view.advance(milliseconds)` before each frame.

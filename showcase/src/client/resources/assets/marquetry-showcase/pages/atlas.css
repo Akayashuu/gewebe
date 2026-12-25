@@ -1,0 +1,31 @@
+:root { --night: #0b1220; --line: #2a3b58; --quiet: #7f91b0; --ink: #dfe8f7; --light: #ffe9a8; }
+body { margin: 0; height: 100vh; overflow: hidden; font-size: 9px; color: var(--ink); background: radial-gradient(#16243d, var(--night) 75%); }
+#sky, #map { position: absolute; left: 0; top: 0; }
+#sky i { position: absolute; width: 1px; height: 1px; background: #a9bbdc; }
+#sky i.near { animation: twinkle 3600ms ease-in-out infinite; }
+#map { left: 50%; top: 50%; margin-left: -72px; }
+.link { position: absolute; height: 1px; background: var(--line); transform-origin: 0 50%; }
+.link i { display: block; height: 1px; background: var(--light); transform: scaleX(0); transform-origin: 0 50%; transition: transform 320ms ease-out; }
+.link.lit i { transform: scaleX(1); }
+.star { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; padding: 0; border: 0; background: none; cursor: pointer; }
+.star i { position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border: 1px solid var(--line); background: #101a2d; transform: rotate(45deg); transition: all 160ms; }
+.star img { position: absolute; left: 6px; top: 6px; width: 12px; height: 12px; opacity: 0.35; transition: opacity 160ms; }
+.star.open i { border-color: var(--quiet); }
+.star.open img { opacity: 0.8; }
+.star:hover i, .star:focus-visible i { border-color: var(--light); transform: rotate(45deg) scale(1.15); }
+.star:focus { outline: none; }
+.star.known i { border-color: var(--light); background: #4a4326; box-shadow: 0 0 10px #ffe9a860; }
+.star.known img { opacity: 1; }
+.star.refused i { animation: refuse 240ms; }
+aside { position: absolute; left: 32px; top: 32px; bottom: 32px; width: 136px; display: flex; flex-direction: column; }
+h1 { margin: 4px 0 0; font-size: 36px; font-weight: normal; color: var(--light); }
+h2 { margin: 0 0 8px; font-size: 9px; }
+p { margin: 0; line-height: 12px; }
+.quiet { color: var(--quiet); }
+#about { flex: 1; margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--line); }
+#state { margin-top: 8px; }
+#forget { align-self: flex-start; padding: 0 0 2px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; color: var(--quiet); background: none; }
+#forget:hover, #forget:focus { color: var(--ink); border-bottom-color: var(--ink); }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
+@keyframes refuse { 25% { transform: translateX(-2px) rotate(45deg); } 75% { transform: translateX(2px) rotate(45deg); } }
+@media (max-width: 440px) { #map { margin-left: 40px; } aside { left: 12px; width: 96px; } }

@@ -1,17 +1,14 @@
-body { display: flex; justify-content: center; padding: 16px; height: 100vh; color: #f3e6d3; font-size: 9px; }
-main {
-  display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 300px; padding: 10px;
-  border-radius: 8px; border: 1px solid #6b4a30; background: linear-gradient(170deg, #3a2618, #20150e);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
-}
-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-h1 { margin: 0; font-size: 13px; color: #f2b95f; }
-input { width: 120px; padding: 4px 6px; border-radius: 4px; border: 1px solid #6b4a30; background: #150e09; color: inherit; }
-input:focus { border-color: #f2b95f; outline: none; }
-ul { flex: 1; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
-button {
-  display: block; width: 100%; margin-bottom: 3px; padding: 6px 8px; text-align: left; color: inherit;
-  border: 1px solid transparent; border-radius: 4px; background: rgba(242, 185, 95, 0.1); transition: all 120ms;
-}
-button:hover, button:focus { border-color: #f2b95f; background: rgba(242, 185, 95, 0.22); }
+:root { --ink: #1f2a30; --raised: #2a383f; --line: #40525a; --quiet: #93a5a8; --paper: #efe6d2; --accent: #dda24a; }
+body { display: flex; justify-content: center; margin: 0; padding: 24px 16px; height: 100vh; color: var(--paper); font-size: 9px; }
+main { display: flex; flex-direction: column; width: 100%; max-width: 320px; padding: 16px 16px 0; background: var(--ink); box-shadow: 0 4px 16px #00000080; }
+header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding-bottom: 12px; border-bottom: 2px solid var(--paper); }
+h1 { margin: 0; font-size: 18px; font-weight: normal; }
+input { width: 112px; padding: 3px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; color: inherit; background: none; }
+input:focus { border-bottom-color: var(--accent); outline: none; }
+input::placeholder { color: var(--quiet); }
+#pages { flex: 1; min-height: 0; padding: 4px 0 12px; overflow-y: auto; }
+h2 { margin: 12px 0 4px; font-size: 9px; font-weight: normal; color: var(--quiet); }
+button { display: block; width: 100%; padding: 5px 8px; border: 0; border-left: 2px solid transparent; border-radius: 0; text-align: left; color: inherit; background: none; }
+button:hover, button:focus { border-left-color: var(--accent); background: var(--raised); outline: none; }
+#none { flex: 1; margin: 0; color: var(--quiet); }
 [hidden] { display: none; }

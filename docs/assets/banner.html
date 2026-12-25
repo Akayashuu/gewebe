@@ -1,8 +1,18 @@
 <link rel="stylesheet" href="tile.css">
 <style>
-  body { margin: 0; height: 100vh; display: flex; align-items: center; gap: 44px; padding: 0 80px; color: #f6ead8; background: linear-gradient(120deg, #2b190f, #150c07); }
-  h1 { margin: 0; font-size: 64px; }
-  p { margin: 6px 0 0; font-size: 18px; color: #cdb596; }
+  body { position: relative; margin: 0; height: 100vh; overflow: hidden; color: var(--paper); background: var(--ink); }
+  .words { position: absolute; left: 72px; top: 76px; width: 440px; }
+  .words .tile { width: 128px; height: 128px; margin-left: -16px; margin-top: -24px; }
+  h1 { margin: 0; font-size: 64px; line-height: 72px; }
+  p { margin: 12px 0 0; font-size: 21px; line-height: 30px; color: #a9b8ba; }
+  .shot { position: absolute; }
+  .night { left: 760px; top: 36px; width: 640px; height: 360px; }
+  .paper { left: 592px; top: 148px; width: 560px; height: 316px; box-shadow: 0 8px 32px #00000090; }
 </style>
-<div class="tile"><i class="square"></i><i class="lozenge"></i><i class="heart"></i></div>
-<div><h1>Marquetry</h1><p>Interfaces in HTML, CSS and JavaScript, without a browser.</p></div>
+<img class="shot night" src="atlas.png">
+<img class="shot paper" src="market.png">
+<div class="words">
+  <div class="tile"><i class="open"></i><i class="close"></i><i class="heart"></i></div>
+  <h1>Marquetry</h1>
+  <p>Interfaces in HTML, CSS and JavaScript, without a browser.</p>
+</div>

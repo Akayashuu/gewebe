@@ -113,7 +113,7 @@ final class Declarations {
         for (Map.Entry<Property, String> part : parts.entrySet()) {
             declarations.add(declared(part.getKey(), part.getValue()));
         }
-        return declarations;
+        return List.copyOf(declarations);
     }
 
     private static boolean silent(String name, String written) {

@@ -3,7 +3,7 @@
   "id": "marquetry-showcase",
   "version": "${version}",
   "name": "Marquetry showcase",
-  "description": "A shop drawn by Marquetry, opened from the title screen.",
+  "description": "A market, a skill tree and a HUD drawn by Marquetry.",
   "authors": ["Akayashuu"],
   "contact": { "sources": "https://github.com/Akayashuu/marquetry" },
   "license": "MIT",

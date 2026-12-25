@@ -6,22 +6,26 @@
 
 Marquetry is a Java library that lays out HTML and CSS, runs the JavaScript or TypeScript of the page, and draws the result with whatever canvas you give it. There is no Chromium, no WebView and no hidden browser window. It comes with a Minecraft mod, so a screen of the game can be a page in a resource pack.
 
-![A shop written in HTML, CSS and TypeScript, running in Minecraft](docs/assets/shop.webp)
+![A market where goods go on an order slip, then get paid](docs/assets/market.webp)
 
-This shop is [one HTML file, one style sheet and two TypeScript files](showcase/src/client/resources/assets/marquetry-showcase/pages). The coins are kept by [30 lines of Java](showcase/src/client/java/io/github/akayashuu/marquetry/showcase/Purse.java).
+| A skill tree that remembers what you learned | A HUD that follows where you look |
+|---|---|
+| ![Skill tree](docs/assets/atlas.webp) | ![Compass, place and frame rate over the game](docs/assets/hud.png) |
+
+These three run in Minecraft and are [plain pages](showcase/src/client/resources/assets/marquetry-showcase/pages): the market is one HTML file, one style sheet and two TypeScript files. The [Java side](showcase/src/client/java/io/github/akayashuu/marquetry/showcase) only keeps the emeralds and says where the player looks.
 
 ## Try it in Minecraft
 
 You need Minecraft 1.21.1 with [Fabric](https://fabricmc.net/use/) and [Fabric API](https://modrinth.com/mod/fabric-api).
 
-1. Put `marquetry-fabric-<version>.jar` from the [releases](https://github.com/Akayashuu/marquetry/releases) in the `mods` folder. Add `marquetry-showcase-<version>.jar` for the shop above.
+1. Put `marquetry-fabric-<version>.jar` from the [releases](https://github.com/Akayashuu/marquetry/releases) in the `mods` folder. Add `marquetry-showcase-<version>.jar` for the pages above: the market opens from the title screen, the HUD with H, and the skill tree with `/marquetry marquetry-showcase:atlas`.
 2. Create `assets/hello/pages/main.html` in a resource pack:
 
    ```html
    <style>
      body { display: grid; place-items: center; height: 100vh; margin: 0; }
-     button { padding: 8px 16px; border-radius: 6px; background: linear-gradient(#ffd083, #e79c3a); }
-     button:hover { transform: scale(1.1); transition: transform 150ms; }
+     button { padding: 8px 16px; color: #1f2a30; background: #efe6d2; transition: transform 150ms; }
+     button:hover { transform: scale(1.1); }
    </style>
    <button onclick="this.textContent = `Clicked ${++count} times`">
      <img src="item:minecraft:emerald"> Click me
@@ -46,6 +50,8 @@ Pages.offer(shop, Map.of(
 
 PageScreen screen = PageScreen.show(shop);
 screen.send("restocked", Json.of("emerald"));
+
+PageOverlay hud = PageOverlay.show(Identifier.of("my-mod", "hud"));
 ```
 
 ```js
@@ -55,7 +61,7 @@ if (host.pay(40)) {
 addEventListener("restocked", ({ detail }) => console.log(detail));
 ```
 
-The [Minecraft guide](docs/minecraft.md) covers images, items, translations, sounds, and drawing a view on the HUD.
+The [Minecraft guide](docs/minecraft.md) covers images, items, translations, sounds and the HUD.
 
 ## Use it without Minecraft
 
