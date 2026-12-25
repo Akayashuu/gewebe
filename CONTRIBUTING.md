@@ -4,7 +4,7 @@ Thank you for helping. Bug reports with a small page that shows the problem are 
 
 ## Set up
 
-Java 21 and [Bun](https://bun.sh) 1.5 are needed. Gradle downloads the rest.
+Java 25 and [Bun](https://bun.sh) 1.5 are needed. Gradle downloads the rest.
 
 ```sh
 ./gradlew spotlessApply

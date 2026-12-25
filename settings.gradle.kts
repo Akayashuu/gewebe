@@ -12,5 +12,5 @@ plugins {
 
 rootProject.name = "gewebe"
 
-include("core", "script", "raster", "preview", "fabric", "showcase", "commentcheck")
+include("core", "script", "raster", "preview", "fabric", "fabric-26", "showcase", "showcase-26", "commentcheck")
 project(":commentcheck").projectDir = file("tools/commentcheck")

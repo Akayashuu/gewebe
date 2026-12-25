@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "gewebe",
+  "version": "${version}",
+  "name": "Gewebe",
+  "description": "Screens written in HTML, CSS and JavaScript, drawn by the game itself, without a browser.",
+  "authors": ["Akayashuu"],
+  "contact": {
+    "homepage": "https://github.com/Akayashuu/gewebe",
+    "sources": "https://github.com/Akayashuu/gewebe",
+    "issues": "https://github.com/Akayashuu/gewebe/issues"
+  },
+  "license": "MIT",
+  "icon": "assets/gewebe/icon.png",
+  "environment": "client",
+  "accessWidener": "gewebe.accesswidener",
+  "entrypoints": { "client": ["io.github.akayashuu.gewebe.fabric.Gewebe"] },
+  "depends": {
+    "fabricloader": ">=0.20.0",
+    "fabric-api": "*",
+    "minecraft": "~26.4",
+    "java": ">=25"
+  }
+}

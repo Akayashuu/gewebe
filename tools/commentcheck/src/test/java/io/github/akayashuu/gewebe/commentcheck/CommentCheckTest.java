@@ -49,6 +49,27 @@ class CommentCheckTest {
     }
 
     @Test
+    void aSharedFolderIsCoveredByTheFolderItIsCompiledWith()
+            throws IOException, NoSourceSetException {
+        write(
+                "mod/src/client/java/p/package-info.java",
+                "/** Things. */\n@NullMarked\npackage p;\n");
+        write("mod/src/shared/java/p/Thing.java", "final class Thing {}\n");
+
+        assertThat(CommentCheck.run(root)).isEmpty();
+    }
+
+    @Test
+    void aSharedFolderIsNotCoveredByAnotherModule() throws IOException, NoSourceSetException {
+        write(
+                "one/src/client/java/p/package-info.java",
+                "/** Things. */\n@NullMarked\npackage p;\n");
+        write("mod/src/shared/java/p/Thing.java", "final class Thing {}\n");
+
+        assertThat(CommentCheck.run(root)).hasSize(1);
+    }
+
+    @Test
     void testPackagesNeedNoPackageInfo() throws IOException, NoSourceSetException {
         write("lib/src/test/java/p/ThingTest.java", "class ThingTest {}\n");
 

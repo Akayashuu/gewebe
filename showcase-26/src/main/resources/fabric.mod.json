@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "gewebe-showcase",
+  "version": "${version}",
+  "name": "Gewebe showcase",
+  "description": "A market, a skill tree and a HUD drawn by Gewebe.",
+  "authors": ["Akayashuu"],
+  "contact": { "sources": "https://github.com/Akayashuu/gewebe" },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["io.github.akayashuu.gewebe.showcase.Showcase"] },
+  "depends": { "java": ">=25", "gewebe": "*", "fabric-api": "*", "minecraft": "~26.4" }
+}

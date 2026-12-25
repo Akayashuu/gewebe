@@ -1,6 +1,6 @@
 plugins {
     id("gewebe.java")
-    alias(libs.plugins.fabric.loom)
+    id("net.fabricmc.fabric-loom-remap")
 }
 
 base {
@@ -16,6 +16,8 @@ loom {
         }
     }
 }
+
+sourceSets["client"].java.srcDir("src/shared/java")
 
 sourceSets.test {
     compileClasspath += sourceSets["client"].output + sourceSets["client"].compileClasspath

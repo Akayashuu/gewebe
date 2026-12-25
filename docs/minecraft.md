@@ -1,6 +1,8 @@
 # Minecraft guide
 
-Gewebe runs on the client, on Minecraft 1.21.1 with Fabric. Servers do not need it.
+Gewebe runs on the client, on Minecraft 1.21.1 and 26.4 with Fabric. Servers do not need it.
+
+Pages are the same on both. The Java classes have the same names and methods too, but take the types of their game: `Identifier.of` in the examples below is `Identifier.fromNamespaceAndPath` on 26.4.
 
 ## Where pages live
 
