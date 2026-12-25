@@ -42,9 +42,7 @@ public interface Canvas {
     /** Ends the last clip. */
     void release();
 
-    /**
-     * Makes everything drawn in this area more transparent as a whole until the matching restore.
-     */
+    /** Fades everything drawn in this area as one image, until the matching restore. */
     void fade(double opacity, Box area);
 
     /** Ends the last fade. */
