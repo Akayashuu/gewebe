@@ -7,6 +7,7 @@ import java.util.TreeSet;
 
 final class PackageCoverage {
     private static final String FILE = "package-info.java";
+    private static final String SHARED = "shared";
 
     private PackageCoverage() {}
 
@@ -24,6 +25,7 @@ final class PackageCoverage {
             }
         }
         packages.removeAll(described);
+        packages.removeIf(directory -> compiledWithAny(described, directory));
         Set<Finding> findings = new TreeSet<>(Finding.ORDER);
         for (Path directory : packages) {
             findings.add(
@@ -34,5 +36,23 @@ final class PackageCoverage {
                                     + " @NullMarked here"));
         }
         return findings;
+    }
+
+    private static boolean compiledWithAny(Set<Path> described, Path directory) {
+        return described.stream().anyMatch(other -> compiledWith(other, directory));
+    }
+
+    private static boolean compiledWith(Path described, Path directory) {
+        int count = directory.getNameCount();
+        if (described.getNameCount() != count) {
+            return false;
+        }
+        for (int index = 0; index < count; index++) {
+            boolean same = directory.getName(index).equals(described.getName(index));
+            if (!same && !directory.getName(index).toString().equals(SHARED)) {
+                return false;
+            }
+        }
+        return true;
     }
 }

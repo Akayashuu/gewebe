@@ -2,16 +2,13 @@ package io.github.akayashuu.gewebe.fabric;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import io.github.akayashuu.gewebe.geometry.Box;
-import io.github.akayashuu.gewebe.geometry.Edges;
 import io.github.akayashuu.gewebe.geometry.Matrix;
 import io.github.akayashuu.gewebe.geometry.Point;
 import io.github.akayashuu.gewebe.paint.Canvas;
 import io.github.akayashuu.gewebe.paint.Outline;
 import io.github.akayashuu.gewebe.paint.Stroke;
 import io.github.akayashuu.gewebe.style.Colour;
-import io.github.akayashuu.gewebe.style.Corners;
 import io.github.akayashuu.gewebe.style.Font;
-import io.github.akayashuu.gewebe.style.Gradient;
 import io.github.akayashuu.gewebe.style.Paint;
 import io.github.akayashuu.gewebe.style.Shadows;
 import io.github.akayashuu.gewebe.vector.Sprite;
@@ -21,8 +18,6 @@ import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.IntFunction;
-import java.util.stream.IntStream;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
@@ -32,6 +27,7 @@ import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.Window;
@@ -45,9 +41,7 @@ import org.joml.Matrix4f;
 public final class GameCanvas implements Canvas {
     private static final int SPRITE = 16;
     private static final double DEEPEST = 4000;
-    private static final int SHADOW_RINGS = 6;
     private static final int FAINTEST = 4;
-    private static final int PARTS = 4;
     private static final int GL_DEPTH = 0x100;
 
     private static final double FAR = 3;
@@ -94,74 +88,17 @@ public final class GameCanvas implements Canvas {
 
     @Override
     public void fill(Outline outline, Paint paint) {
-        double soft = soft(outline);
-        int steps = outline.corners().square() ? Contour.SHARP : Contour.SMOOTH;
-        List<Point> inner = Contour.of(outline.grown(-soft), steps);
-        Mesh mesh = mesh();
-        if (paint instanceof Gradient gradient) {
-            Blend blend = new Blend(outline.box(), gradient);
-            List<Point> fine = Contour.divided(inner, PARTS);
-            for (Blend.Tile tile : blend.tiles(fine)) {
-                mesh.solid(tile.points(), tile.colours()::get);
-            }
-            if (soft > 0) {
-                List<Point> outer = Contour.divided(Contour.of(outline.grown(soft), steps), PARTS);
-                mesh.band(outer, fine, at -> blend.faded(0), at -> blend);
-            }
-        } else if (paint instanceof Colour colour) {
-            mesh.solid(inner, at -> colour);
-            if (soft > 0) {
-                List<Point> outer = Contour.of(outline.grown(soft), steps);
-                mesh.band(outer, inner, at -> point -> colour.strength(0), at -> point -> colour);
-            }
-        }
+        shapes().fill(outline, paint);
     }
 
     @Override
     public void border(Outline outline, Stroke stroke) {
-        double soft = soft(outline);
-        int steps = outline.corners().square() ? Contour.SHARP : Contour.SMOOTH;
-        List<Colour> around = around(stroke);
-        int every = steps + 1;
-        IntFunction<Ink> ink =
-                at -> {
-                    int side = Math.floorDiv(at + 1 + steps / 2, every);
-                    Colour colour = around.get(side % Contour.CORNERS);
-                    return point -> colour;
-                };
-        IntFunction<Ink> clear = at -> ink.apply(at).faded(0);
-        Outline inside = outline.within(stroke.widths());
-        List<Point> outer = Contour.of(outline.grown(-soft), steps);
-        List<Point> inner = Contour.of(inside.grown(soft), steps);
-        Mesh mesh = mesh();
-        mesh.band(outer, inner, ink, ink);
-        if (soft > 0) {
-            mesh.band(Contour.of(outline.grown(soft), steps), outer, clear, ink);
-            mesh.band(inner, Contour.of(inside.grown(-soft), steps), ink, clear);
-        }
+        shapes().border(outline, stroke);
     }
 
     @Override
     public void shadow(Outline outline, Shadows.Shadow shadow) {
-        Box moved = outline.box().shifted(shadow.right(), shadow.down());
-        Outline cast = new Outline(moved, outline.corners()).grown(shadow.spread());
-        Box box = cast.box();
-        double half = Math.min(shadow.blur(), Math.min(box.width(), box.height())) / 2;
-        Outline edge = new Outline(box, rounder(cast.corners(), half));
-        Mesh mesh = mesh();
-        Ink ink = point -> shadow.colour();
-        List<Point> inner = Contour.of(edge.grown(-half), Contour.SMOOTH);
-        mesh.solid(inner, at -> shadow.colour());
-        Ink before = ink;
-        for (int ring = 1; half > 0 && ring <= SHADOW_RINGS; ring++) {
-            double share = (double) ring / SHADOW_RINGS;
-            Ink near = before;
-            Ink far = ink.faded((1 - share) * (1 - share) * (1 + 2 * share));
-            List<Point> outer = Contour.of(edge.grown(2 * half * share - half), Contour.SMOOTH);
-            mesh.band(outer, inner, at -> far, at -> near);
-            inner = outer;
-            before = far;
-        }
+        shapes().shadow(outline, shadow);
     }
 
     @Override
@@ -207,30 +144,7 @@ public final class GameCanvas implements Canvas {
 
     @Override
     public void ribbon(List<Point> above, List<Point> below, Colour colour) {
-        Mesh mesh = mesh();
-        Ink full = point -> colour;
-        if (above.size() <= 2) {
-            mesh.ribbon(above, below, full, full);
-            return;
-        }
-        Ink clear = full.faded(0);
-        List<Point> top = nearer(above, below, pixel / 2);
-        List<Point> bottom = nearer(below, above, pixel / 2);
-        mesh.ribbon(top, bottom, full, full);
-        mesh.ribbon(nearer(above, below, -pixel / 2), top, clear, full);
-        mesh.ribbon(bottom, nearer(below, above, -pixel / 2), full, clear);
-    }
-
-    private static List<Point> nearer(List<Point> from, List<Point> to, double distance) {
-        return IntStream.range(0, from.size())
-                .mapToObj(at -> {
-                    Point start = from.get(at);
-                    Point end = to.get(at);
-                    double whole = Math.hypot(end.x() - start.x(), end.y() - start.y());
-                    double share = whole <= distance * 2 ? 0 : distance / whole;
-                    return Contour.between(start, end, share);
-                })
-                .toList();
+        shapes().ribbon(above, below, colour);
     }
 
     @Override
@@ -380,42 +294,18 @@ public final class GameCanvas implements Canvas {
         return bends.isEmpty() ? Math.round(place / pixel) * pixel : place;
     }
 
-    private static List<Colour> around(Stroke stroke) {
-        Edges widths = stroke.widths();
-        Stroke.Sides colours = stroke.colours();
-        return List.of(
-                shown(widths.top(), colours.top()),
-                shown(widths.left(), colours.left()),
-                shown(widths.bottom(), colours.bottom()),
-                shown(widths.right(), colours.right()));
-    }
-
-    private static Colour shown(double width, Colour colour) {
-        return width > 0 ? colour : Colour.CLEAR;
-    }
-
-    private static Corners rounder(Corners corners, double least) {
-        return new Corners(
-                Math.max(corners.topLeft(), least),
-                Math.max(corners.topRight(), least),
-                Math.max(corners.bottomRight(), least),
-                Math.max(corners.bottomLeft(), least));
-    }
-
-    private double soft(Outline outline) {
-        Matrix bent = bent();
-        boolean straight = bent.xy() == 0 && bent.yx() == 0;
-        return outline.corners().square() && straight ? 0 : pixel / 2;
-    }
-
     private Matrix bent() {
         return bends.isEmpty() ? Matrix.NONE : bends.element();
     }
 
-    private Mesh mesh() {
-        return new Mesh(
-                context.getVertexConsumers().getBuffer(RenderLayer.getGui()),
-                context.getMatrices().peek().getPositionMatrix(),
-                depth);
+    private Shapes shapes() {
+        VertexConsumer vertices = context.getVertexConsumers().getBuffer(RenderLayer.getGui());
+        Matrix4f place = context.getMatrices().peek().getPositionMatrix();
+        float deep = (float) depth;
+        Mesh mesh =
+                new Mesh((point, colour) ->
+                        vertices.vertex(place, (float) point.x(), (float) point.y(), deep)
+                                .color(colour.packed()));
+        return new Shapes(mesh, bent(), pixel);
     }
 }

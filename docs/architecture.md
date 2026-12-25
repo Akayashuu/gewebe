@@ -31,4 +31,6 @@ A `Canvas` has fourteen methods: fill, border, ribbon, shadow, words, picture, p
 
 ## In the game
 
-`GameCanvas` draws shapes as triangles in the GUI layer, with a soft edge of one pixel around curves. Gradients are cut along their stops, so they are exact for any number of colours. Straight clips use the scissor of the window, computed from the transforms of the page. Rounded clips and group opacity copy the framebuffer first, then mix it back.
+There is one mod for each version of the game, `fabric` for 1.21.1 and `fabric-26` for 26.4. What cuts shapes into triangles touches no class of the game, so both compile it from `fabric/src/shared`.
+
+`GameCanvas` draws shapes as triangles in the GUI layer, with a soft edge of one pixel around curves. Gradients are cut along their stops, so they are exact for any number of colours. Straight clips use the scissor of the window, computed from the transforms of the page. On 1.21.1, rounded clips and group opacity copy the framebuffer first, then mix it back. On 26.4 the game collects the whole interface before it draws anything, so they are drawn on a texture of their own, a `Sheet`, that is laid back as one picture. Groups that do not overlap share a sheet.

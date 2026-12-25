@@ -12,7 +12,10 @@ val checkComments = tasks.register<JavaExec>("checkComments") {
     classpath = sourceSets.main.get().runtimeClasspath
     mainClass = application.mainClass
     args(
-        listOf("core", "script", "raster", "preview", "fabric", "showcase", "tools/commentcheck")
+        listOf(
+            "core", "script", "raster", "preview",
+            "fabric", "fabric-26", "showcase", "showcase-26", "tools/commentcheck",
+        )
             .map { layout.settingsDirectory.dir(it).asFile.absolutePath },
     )
 }

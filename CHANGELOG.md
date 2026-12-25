@@ -2,6 +2,20 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org). Before 1.0, a minor version can change the API.
 
+## [0.4.0] - 2026-12-26
+
+### Added
+
+- The mod and the showcase for Minecraft 26.4, in `gewebe-fabric-26` and `gewebe-showcase-26`. Pages need no change.
+
+### Fixed
+
+- The tips of round dots gave the renderer corners that are not numbers.
+
+### Changed
+
+- Java 25 is needed to build. The libraries and the mod for 1.21.1 still run on Java 21.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added

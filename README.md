@@ -71,9 +71,14 @@ These three run in Minecraft and are [plain pages](showcase/src/client/resources
 
 ### Try it in Minecraft
 
-You need Minecraft 1.21.1 with [Fabric](https://fabricmc.net/use/) and [Fabric API](https://modrinth.com/mod/fabric-api).
+You need [Fabric](https://fabricmc.net/use/) and [Fabric API](https://modrinth.com/mod/fabric-api), and the two files of the [releases](https://github.com/Akayashuu/gewebe/releases) that match your game:
 
-1. Put `gewebe-fabric-<version>.jar` from the [releases](https://github.com/Akayashuu/gewebe/releases) in the `mods` folder. Add `gewebe-showcase-<version>.jar` for the pages above: the market opens from the title screen, the HUD with H, and the skill tree with `/gewebe gewebe-showcase:atlas`.
+| Minecraft | The mod | The pages above |
+|---|---|---|
+| 26.4 | `gewebe-fabric-26-<version>.jar` | `gewebe-showcase-26-<version>.jar` |
+| 1.21.1 | `gewebe-fabric-<version>.jar` | `gewebe-showcase-<version>.jar` |
+
+1. Put the mod in the `mods` folder. With the pages above, the market opens from the title screen, the HUD with H, and the skill tree with `/gewebe gewebe-showcase:atlas`.
 2. Create `assets/hello/pages/main.html` in a resource pack:
 
    ```html
@@ -173,7 +178,7 @@ Measured on one Linux desktop with Bun 1.5.0, with a warm JVM, on a page with a 
 
 ## Build
 
-Java 21 is needed. Bun is needed for the tests of scripts.
+Java 25 is needed to run Gradle, which downloads Java 21 for the modules that use it. Bun is needed for the tests of scripts. The libraries themselves run on Java 21.
 
 ```sh
 ./gradlew check assemble
@@ -185,8 +190,8 @@ Java 21 is needed. Bun is needed for the tests of scripts.
 | `script` | JavaScript and TypeScript, through Bun |
 | `raster` | A canvas that draws into an image |
 | `preview` | A page into a PNG, from a terminal |
-| `fabric` | The Minecraft mod |
-| `showcase` | The example mod |
+| `fabric`, `fabric-26` | The Minecraft mod, for 1.21.1 and for 26.4 |
+| `showcase`, `showcase-26` | The example mod, for the same two |
 
 [Architecture](docs/architecture.md) explains how they fit together, and [CONTRIBUTING](CONTRIBUTING.md) how to send a change.
 
